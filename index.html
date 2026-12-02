@@ -25,32 +25,25 @@
       <section id="auth-view" class="panel auth-panel">
         <div class="eyebrow">أهلاً بك</div>
         <h1 id="auth-title">أنشئ حسابك</h1>
-        <p class="muted" id="auth-description">سجّل بالبريد الإلكتروني للبدء.</p>
-
-        <div class="tabs" role="tablist" aria-label="نوع الدخول">
-          <button id="tab-signup" class="tab active" type="button">حساب جديد</button>
-          <button id="tab-login" class="tab" type="button">تسجيل الدخول</button>
-        </div>
+        <p class="muted" id="auth-description">أدخل رقم هاتفك، وسنرسل رمز التحقق عبر WhatsApp.</p>
 
         <form id="auth-form" novalidate>
-          <label id="name-label" class="field">
-            <span>الاسم</span>
-            <input id="display-name" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك">
+          <label id="phone-field" class="field">
+            <span>رقم الهاتف العراقي</span>
+            <input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX">
           </label>
-          <label class="field">
-            <span>البريد الإلكتروني</span>
-            <input id="email" type="email" autocomplete="email" required placeholder="name@example.com">
+          <label id="otp-field" class="field hidden">
+            <span>رمز التحقق</span>
+            <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="أدخل الرمز المكوّن من 6 أرقام">
           </label>
-          <label class="field">
-            <span>كلمة المرور</span>
-            <input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">
-          </label>
-          <button id="submit-auth" class="primary-btn" type="submit">إنشاء الحساب</button>
+          <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز واتساب</button>
         </form>
-
-        <button id="forgot-password" class="text-btn hidden" type="button">نسيت كلمة المرور؟</button>
+        <div class="auth-actions">
+          <button id="resend-otp" class="text-btn" type="button">إعادة إرسال الرمز</button>
+          <button id="change-phone" class="text-btn" type="button">تغيير الرقم</button>
+        </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
-        <p class="small-note">لا نطلب منك أي مبلغ للتسجيل. لا تشارك كلمة مرورك مع أي شخص.</p>
+        <p class="small-note">رقم هاتف واحد = حساب واحد. لا تشارك رمز التحقق مع أي شخص.</p>
       </section>
 
       <section id="home-view" class="hidden">
@@ -121,7 +114,7 @@
         <section class="panel account-panel">
           <div>
             <h2>حسابك</h2>
-            <p id="player-email" class="muted"></p>
+            <p id="player-phone" class="muted"></p>
           </div>
           <button id="signout" class="secondary-btn" type="button">تسجيل الخروج</button>
         </section>
