@@ -40,7 +40,7 @@ jobs:
             throw new Error('Friday challenge must not be present');
           }
           if (/provider:\s*["'](google|facebook)["']/.test(app)) {
-  throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
-}
-console.log('Static challenge and authentication checks passed.');
+            throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
+          }
+          console.log('Static challenge and authentication checks passed.');
           NODE
