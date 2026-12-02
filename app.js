@@ -256,7 +256,7 @@ function startQuestionCountdown(expiresAt) {
   questionTimer = setInterval(update, 250);
 }
 
-async function submitChallengeAnswer(answer) {
+async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
   if (!activeQuestion || answerInFlight) return;
   answerInFlight = true;
   stopQuestionTimer();
@@ -267,7 +267,7 @@ async function submitChallengeAnswer(answer) {
       question_id: activeQuestion.question_id,
       delivery_id: activeQuestion.delivery_id,
       answer: answer,
-      request_id: crypto.randomUUID(),
+      request_id: requestId,
       section_key: activeQuestion.section_key || "thursday"
     });
     activeQuestion = null;
@@ -289,8 +289,13 @@ async function submitChallengeAnswer(answer) {
       if (activeAttemptId !== null) loadNextChallengeQuestion();
     }, 650);
   } catch (error) {
-    gameMessage(friendlyGameError(error), "error");
     answerInFlight = false;
+    if (answer === null && String(error && error.message || "").includes("answer_required_before_expiry")) {
+      gameMessage("لحظة… نتحقق من انتهاء الوقت على الخادم.");
+      setTimeout(() => submitChallengeAnswer(null, requestId), 350);
+      return;
+    }
+    gameMessage(friendlyGameError(error), "error");
   }
 }
 
