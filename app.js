@@ -370,8 +370,8 @@ $("withdrawal-form").addEventListener("submit", async (event) => {
   const amount = Number($("withdrawal-amount").value);
   const method = $("withdrawal-method").value;
   const accountDetails = $("withdrawal-account-details").value.trim();
-  if (!Number.isSafeInteger(amount) || amount < 25000) {
-    $("withdrawal-message").textContent = "الحد الأدنى لطلب السحب هو 25,000 دينار عراقي.";
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    $("withdrawal-message").textContent = "أدخل مبلغاً صحيحاً أكبر من صفر.";
     $("withdrawal-message").className = "message error";
     return;
   }
