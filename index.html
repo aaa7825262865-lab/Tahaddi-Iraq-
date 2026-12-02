@@ -128,6 +128,42 @@
           </div>
         </section>
 
+        <section class="panel wallet-panel">
+          <div class="section-heading">
+            <div><div class="eyebrow">المحفظة</div><h2>رصيد الجوائز</h2></div>
+            <strong id="prize-balance">—</strong>
+          </div>
+          <div class="verification-line"><span>حالة رقم الهاتف</span><strong id="verified-phone-status">غير موثّق</strong></div>
+          <div id="whatsapp-verification-panel">
+            <p class="muted">توثيق واتساب مطلوب مرة واحدة قبل السحب. سيُرسل الرمز إلى رقم الهاتف المسجل في حسابك.</p>
+            <div class="verification-line"><span>رقم الهاتف</span><strong id="whatsapp-phone">—</strong></div>
+            <button id="send-whatsapp-code" class="small-action" type="button">إرسال رمز واتساب</button>
+            <div id="whatsapp-code-panel" class="hidden">
+              <label class="field"><span>رمز التحقق</span><input id="whatsapp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 أرقام"></label>
+              <button id="verify-whatsapp-code" class="primary-btn" type="button">تأكيد الرمز وتوثيق الهاتف</button>
+            </div>
+            <div id="whatsapp-message" class="message" role="status" aria-live="polite"></div>
+          </div>
+          <form id="withdrawal-form" class="hidden" novalidate>
+            <h3>طلب سحب</h3>
+            <label class="field"><span>المبلغ بالدينار العراقي (الحد الأدنى 25,000)</span><input id="withdrawal-amount" type="number" min="25000" step="1" required placeholder="25000"></label>
+            <label class="field"><span>طريقة الاستلام</span>
+              <select id="withdrawal-method" required>
+                <option value="">اختر طريقة الدفع</option>
+                <option value="zain_cash">زين كاش</option>
+                <option value="mastercard">Mastercard</option>
+                <option value="asiacell_credit">رصيد آسياسيل</option>
+                <option value="atheer">أثير</option>
+              </select>
+            </label>
+            <label class="field"><span>رقم المحفظة أو بيانات الاستلام</span><input id="withdrawal-account-details" type="text" maxlength="300" required placeholder="أدخل بيانات الاستلام"></label>
+            <button id="submit-withdrawal" class="primary-btn" type="submit">إرسال طلب السحب</button>
+            <div id="withdrawal-message" class="message" role="status" aria-live="polite"></div>
+          </form>
+          <div class="history-heading">آخر طلبات السحب</div>
+          <div id="withdrawal-history" class="withdrawal-history">جارٍ التحميل…</div>
+          <p class="small-note">إرسال الطلب لا يعني الموافقة عليه. يتحقق الخادم من أهلية الفوز، وتوثيق الهاتف، والرصيد المتاح، وعدم وجود طلب آخر قيد المعالجة.</p>
+        </section>
         <section class="panel account-panel">
           <div>
             <h2>حسابك</h2>
