@@ -57,3 +57,32 @@ Official references checked:
 ## Decision before implementation
 
 Do not alter the built-in Google/Facebook scopes or deploy a custom auth gateway as an experiment in production. First select and design a supported architecture that can guarantee a distinct trusted Auth subject for each provider, then test it away from production. Until that is completed, strict account separation is supported by the database trigger only when Auth creates distinct users; it is not guaranteed for same-email OAuth sign-ins.
+
+
+## Viable next path discovered: email-optional custom providers
+
+Supabase's current Custom OAuth/OIDC Providers guide documents an `email_optional: true` setting for both OAuth2 and OIDC custom providers. It also documents provider identifiers using the `custom:` prefix and sign-in using `signInWithOAuth({ provider: 'custom:...' })`.
+
+This creates a supported path to evaluate before building a separate authentication gateway:
+
+1. Configure a custom Google OIDC provider using the existing Google OAuth client credentials, with only identity/profile scopes (do not request the email scope), and set `email_optional: true`.
+2. Configure a separate custom Facebook OAuth2 provider using the existing Facebook app credentials, requesting only public profile identity fields (do not request email), and set `email_optional: true`.
+3. Ensure each provider's userinfo response contains a stable provider subject/user ID. Do not accept a client-supplied ID as identity.
+4. Change the app's Google and Facebook buttons to the corresponding custom provider identifiers only after both custom providers have been configured and their callback URLs have been added at the provider consoles.
+5. Verify with controlled test identities that each custom provider creates an Auth user with a different user ID from an existing email/password account, including the same-person/same-email case where provider policy permits the same mailbox.
+6. Verify the existing `handle_new_user` trigger creates exactly one profile and wallet for each distinct Auth user, and verify RLS isolation.
+
+Important limitations and safety gates:
+- This is a documented configuration capability, not yet a verified behavior in this project's live Auth service.
+- Do not disable or remove the existing built-in Google/Facebook providers until the custom providers have passed the full test matrix.
+- Do not request the email scope or return an email from the custom provider's userinfo endpoint. If an email is returned anyway, confirm from a test that Supabase does not use it for automatic linking; otherwise do not claim strict separation.
+- The custom provider feature has a project quota (the current guide states up to 3 custom providers on Free projects), so two providers appear to fit the documented limit.
+- Provider creation/update requires trusted administrative credentials. Never put the Supabase secret/service-role key in app.js or expose it in the browser.
+- The connected Supabase management tools currently available here do not expose custom Auth provider CRUD. No provider has been created or changed in the live project.
+- Google and Meta callback URLs, exact scopes, endpoints, and consent configuration must be verified against the actual developer-console applications before setup.
+
+Official documentation:
+- https://supabase.com/docs/guides/auth/custom-oauth-providers
+- https://supabase.com/docs/guides/auth/auth-identity-linking
+
+Current status: this is now the preferred candidate architecture for strict account separation, pending provider-console setup and isolated verification. No production settings, database records, player balances, or live sign-in behavior were changed.
