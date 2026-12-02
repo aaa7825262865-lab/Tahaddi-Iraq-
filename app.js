@@ -137,11 +137,11 @@ $("email-auth-form").addEventListener("submit", async (event) => {
   } finally { button.disabled = false; }
 });
 function normalizeIraqiPhone(value) {
-  let digits = String(value || "").replace(/[\\s()+-]/g, "");
+  let digits = String(value || "").replace(/[\s()+-]/g, "");
   if (digits.startsWith("00964")) digits = digits.slice(2);
   if (digits.startsWith("07")) digits = "964" + digits.slice(1);
   else if (digits.startsWith("7")) digits = "964" + digits;
-  return /^9647\\d{9}$/.test(digits) ? "+" + digits : null;
+  return /^9647\d{9}$/.test(digits) ? "+" + digits : null;
 }
 function resetOtpForm() {
   otpSent = false; pendingPhone = null;
@@ -168,7 +168,7 @@ $("auth-form").addEventListener("submit", async (event) => {
       showMessage("أرسلنا رمز التحقق عبر WhatsApp. أدخله لإكمال الدخول.", "success");
     } else {
       const token = $("otp").value.trim();
-      if (!/^\\d{6}$/.test(token)) throw new Error("أدخل رمز التحقق المكوّن من 6 أرقام.");
+      if (!/^\d{6}$/.test(token)) throw new Error("أدخل رمز التحقق المكوّن من 6 أرقام.");
       const { data, error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
       if (error) throw error;
       if (!data.session || !data.user) throw new Error("لم تُنشأ جلسة دخول. أعد المحاولة.");
@@ -387,6 +387,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   if (session?.user) {
     showHome(session.user);
   } else if (currentUser) {
+    showAuthChooser();
     showAuth();
   }
 });
