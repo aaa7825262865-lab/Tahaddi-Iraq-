@@ -24,10 +24,15 @@ function showAuth() {
   authView.classList.remove("hidden");
   homeView.classList.add("hidden");
 }
-async function showHome(user) {
+async function showHome(user, notice = "") {
   currentUser = user;
   authView.classList.add("hidden");
   homeView.classList.remove("hidden");
+  const accountMessage = $("account-message");
+  if (accountMessage) {
+    accountMessage.textContent = notice;
+    accountMessage.classList.toggle("hidden", !notice);
+  }
   $("player-phone").textContent = user.phone || "";
   $("player-name").textContent = user.user_metadata?.display_name || "لاعبنا";
   $("referral-code").textContent = "جارٍ التحميل…";
@@ -171,8 +176,7 @@ $("password-recovery-form").addEventListener("submit", async (event) => {
     const { data, error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
     $("password-recovery-form").reset();
-    showMessage("تم تحديث كلمة المرور بنجاح.", "success");
-    if (data.user) await showHome(data.user);
+    if (data.user) await showHome(data.user, "تم تحديث كلمة المرور بنجاح.");
   } catch (error) {
     showMessage(error.message || "تعذّر تحديث كلمة المرور.", "error");
   } finally {
