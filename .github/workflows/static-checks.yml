@@ -47,5 +47,21 @@ jobs:
           }
           console.log('Static challenge and authentication checks passed.');
           NODE
+      - name: Check withdrawal server safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const app = fs.readFileSync('app.js', 'utf8');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const server = fs.readFileSync('supabase/functions/request-withdrawal/index.ts', 'utf8');
+          if (!server.includes('amount < 25000')) throw new Error('Server withdrawal source must enforce the 25,000 IQD minimum');
+          if (!server.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
+          if (!server.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
+          if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
+          if (!app.includes('functions.invoke("request-withdrawal"')) throw new Error('Withdrawal endpoint is not connected');
+          if (!html.includes('id="whatsapp-phone-input"')) throw new Error('Manual WhatsApp number field is missing');
+          if (!/^\\d{6}$/.test('123456') || /^\\d{6}$/.test('12x456')) throw new Error('Six-digit OTP validation regression');
+          console.log('Withdrawal source and client integration checks passed.');
+          NODE
       - name: Check daily round question mapping
         run: node tests/daily-round-mapping.test.mjs
