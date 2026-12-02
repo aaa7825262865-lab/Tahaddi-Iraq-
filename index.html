@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="تحدّي العراق - اختبر معلوماتك">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>تحدّي العراق</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">ت</div>
+      <div>
+        <div class="brand-name">تحدّي العراق</div>
+        <div class="brand-subtitle">المعرفة تبدأ بسؤال</div>
+      </div>
+      <span class="free-tag">نسخة تجريبية</span>
+    </header>
+
+    <main>
+      <section id="auth-view" class="panel auth-panel">
+        <div class="eyebrow">أهلاً بك</div>
+        <h1 id="auth-title">أنشئ حسابك</h1>
+        <p class="muted" id="auth-description">سجّل بالبريد الإلكتروني للبدء.</p>
+
+        <div class="tabs" role="tablist" aria-label="نوع الدخول">
+          <button id="tab-signup" class="tab active" type="button">حساب جديد</button>
+          <button id="tab-login" class="tab" type="button">تسجيل الدخول</button>
+        </div>
+
+        <form id="auth-form" novalidate>
+          <label id="name-label" class="field">
+            <span>الاسم</span>
+            <input id="display-name" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك">
+          </label>
+          <label class="field">
+            <span>البريد الإلكتروني</span>
+            <input id="email" type="email" autocomplete="email" required placeholder="name@example.com">
+          </label>
+          <label class="field">
+            <span>كلمة المرور</span>
+            <input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">
+          </label>
+          <button id="submit-auth" class="primary-btn" type="submit">إنشاء الحساب</button>
+        </form>
+
+        <button id="forgot-password" class="text-btn hidden" type="button">نسيت كلمة المرور؟</button>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <p class="small-note">لا نطلب منك أي مبلغ للتسجيل. لا تشارك كلمة مرورك مع أي شخص.</p>
+      </section>
+
+      <section id="home-view" class="hidden">
+        <div class="welcome-card">
+          <div>
+            <div class="eyebrow">لوحة اللاعب</div>
+            <h1>مرحباً <span id="player-name">لاعبنا</span></h1>
+            <p class="muted">حسابك متصل بنجاح.</p>
+          </div>
+          <div class="avatar">ت</div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">رمز الدعوة</span>
+            <strong id="referral-code">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">حالة الحساب</span>
+            <strong class="status-ok">مسجّل</strong>
+          </article>
+        </div>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">المسابقات</div>
+              <h2>التحديات</h2>
+            </div>
+            <span class="lock-pill">قيد الاختبار</span>
+          </div>
+          <p class="muted">لن نفتح المسابقات قبل مطابقة قواعدها مع مواصفاتك واختبارها. هذا يمنع خسارة تقدم اللاعب أو احتساب نتيجة خاطئة.</p>
+          <div class="challenge-row">
+            <div class="challenge-icon">؟</div>
+            <div class="challenge-copy">
+              <strong>تحدّي الخميس</strong>
+              <span>يُفعّل بعد اكتمال اختبار التوقيت والتأهل.</span>
+            </div>
+            <span class="lock-icon" aria-label="مغلق">🔒</span>
+          </div>
+          <div class="challenge-row">
+            <div class="challenge-icon">★</div>
+            <div class="challenge-copy">
+              <strong>التحدي اليومي</strong>
+              <span>غير متاح حالياً – قيد الاختبار</span>
+            </div>
+            <span class="lock-icon" aria-label="مغلق">🔒</span>
+          </div>
+        </section>
+
+        <section class="panel account-panel">
+          <div>
+            <h2>حسابك</h2>
+            <p id="player-email" class="muted"></p>
+          </div>
+          <button id="signout" class="secondary-btn" type="button">تسجيل الخروج</button>
+        </section>
+      </section>
+    </main>
+
+    <footer>تحدّي العراق © <span id="year"></span></footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
