@@ -80,8 +80,17 @@ function showPasswordRecovery() {
 }
 function chooseAuthMethod(method) {
   authMethod = method;
+  if (method === "email") {
+    authMode = "login";
+    $("email-name-field").classList.add("hidden");
+    $("email-submit").textContent = "تسجيل الدخول";
+    $("email-forgot-password").classList.remove("hidden");
+    $("email-mode-login").classList.add("active");
+    $("email-mode-signup").classList.remove("active");
+  }
   $("auth-choices").classList.add("hidden");
   $("auth-back").classList.remove("hidden");
+  $("password-recovery-panel").classList.add("hidden");
   $("email-auth-panel").classList.toggle("hidden", method !== "email");
   $("phone-auth-panel").classList.toggle("hidden", method !== "phone");
   $("auth-title").textContent = method === "email" ? "البريد الإلكتروني" : "رقم الهاتف";
