@@ -57,6 +57,9 @@ jobs:
           if (!server.includes('amount <= 0')) throw new Error('Server must reject zero and negative withdrawal amounts');
           if (/25000|25,000/.test(app + html + server)) throw new Error('A withdrawal minimum must not be enforced or displayed');
           if (!server.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
+          if (!server.includes('withdrawal_only_for_competition_winners')) throw new Error('Winner-only withdrawal rejection must be handled');
+          if (!app.includes('السحب متاح للفائزين الذين أُضيفت جائزتهم إلى رصيد الجوائز فقط.')) throw new Error('Winner-only withdrawal message is missing');
+          if (!html.includes('السحب متاح للفائزين فقط')) throw new Error('Winner-only withdrawal notice is missing');
           if (!server.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
           if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
           if (!app.includes('functions.invoke("request-withdrawal"')) throw new Error('Withdrawal endpoint is not connected');
