@@ -343,7 +343,7 @@ $("verify-whatsapp-code").addEventListener("click", async () => {
   const button = $("verify-whatsapp-code");
   const code = $("whatsapp-code").value.trim();
   const phone = verificationPhone();
-  if (!/^\\d{6}$/.test(code)) {
+  if (!/^[0-9]{6}$/.test(code)) {
     $("whatsapp-message").textContent = "أدخل رمز واتساب المكوّن من 6 أرقام.";
     $("whatsapp-message").className = "message error";
     return;
