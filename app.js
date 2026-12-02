@@ -139,6 +139,158 @@ $("signout").addEventListener("click", async () => {
   showAuth();
 });
 
+
+// Challenge flow: all scoring and answer validation remain server-side.
+let activeAttemptId = null;
+let activeQuestion = null;
+let questionTimer = null;
+let answerInFlight = false;
+
+function stopQuestionTimer() {
+  if (questionTimer) clearInterval(questionTimer);
+  questionTimer = null;
+}
+
+function gameMessage(text, kind = "") {
+  const node = $("game-message");
+  node.textContent = text;
+  node.className = ("message " + kind).trim();
+}
+
+async function invokeGameFunction(name, body) {
+  const result = await supabase.functions.invoke(name, { body });
+  if (result.error) {
+    let detail = "";
+    try {
+      if (result.error.context && typeof result.error.context.json === "function") {
+        const payload = await result.error.context.json();
+        detail = payload.error || payload.message || "";
+      }
+    } catch (_) {}
+    throw new Error(detail || result.error.message || "تعذّر الاتصال بالخادم.");
+  }
+  if (result.data && result.data.error) throw new Error(result.data.error);
+  return result.data || {};
+}
+
+function friendlyGameError(error) {
+  const code = String(error && error.message || "");
+  const messages = {
+    competition_not_ready: "المسابقة لم تُفعّل بعد. حاول لاحقاً.",
+    competition_closed: "التحدي مغلق حالياً. يفتح يوم الخميس من 6 إلى 10 مساءً.",
+    attempt_not_active: "انتهت هذه المحاولة. ابدأ محاولة جديدة.",
+    question_bank_incomplete: "بنك أسئلة المسابقة يحتاج إلى استكمال.",
+    unauthorized: "انتهت جلسة الدخول. سجّل الدخول مجدداً."
+  };
+  return messages[code] || "تعذّر إكمال العملية. حاول مرة أخرى.";
+}
+
+async function startThursdayChallenge() {
+  const button = $("start-thursday");
+  button.disabled = true;
+  $("game-view").classList.remove("hidden");
+  $("question-area").classList.add("hidden");
+  gameMessage("جارٍ الاتصال بالمسابقة…");
+  try {
+    const data = await invokeGameFunction("start-challenge", { challenge_type: "thursday" });
+    if (!data.attempt_id) throw new Error("تعذّر إنشاء محاولة المسابقة.");
+    activeAttemptId = data.attempt_id;
+    await loadNextChallengeQuestion();
+  } catch (error) {
+    gameMessage(friendlyGameError(error), "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadNextChallengeQuestion() {
+  stopQuestionTimer();
+  answerInFlight = false;
+  $("question-area").classList.add("hidden");
+  try {
+    const data = await invokeGameFunction("get-next-question", { attempt_id: activeAttemptId });
+    if (data.complete) {
+      gameMessage("انتهت الأسئلة المتاحة في هذه المحاولة.", "success");
+      return;
+    }
+    if (!data.question_id || !data.delivery_id || !data.expires_at) {
+      gameMessage("لم يتم إرجاع سؤال صالح. أوقفنا المحاولة حفاظاً على نتيجتك.", "error");
+      return;
+    }
+    activeQuestion = data;
+    $("question-text").textContent = data.question_text || "السؤال";
+    $("question-category").textContent = data.category || "سؤال";
+    $("question-area").classList.remove("hidden");
+    $("answer-options").replaceChildren();
+    [["A", data.option_a], ["B", data.option_b], ["C", data.option_c], ["D", data.option_d]].forEach(([letter, value]) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "answer-option";
+      option.textContent = letter + " — " + (value || "");
+      option.addEventListener("click", () => submitChallengeAnswer(letter));
+      $("answer-options").appendChild(option);
+    });
+    startQuestionCountdown(data.expires_at);
+    gameMessage("اختر إجابتك قبل انتهاء الوقت.");
+  } catch (error) {
+    gameMessage(friendlyGameError(error), "error");
+  }
+}
+
+function startQuestionCountdown(expiresAt) {
+  const expiry = Date.parse(expiresAt);
+  const update = () => {
+    const remaining = Math.max(0, Math.ceil((expiry - Date.now()) / 1000));
+    $("question-timer").textContent = remaining + " ثانية";
+    if (remaining <= 0) {
+      stopQuestionTimer();
+      submitChallengeAnswer(null);
+    }
+  };
+  update();
+  questionTimer = setInterval(update, 250);
+}
+
+async function submitChallengeAnswer(answer) {
+  if (!activeQuestion || answerInFlight) return;
+  answerInFlight = true;
+  stopQuestionTimer();
+  Array.from($("answer-options").querySelectorAll("button")).forEach(button => { button.disabled = true; });
+  try {
+    const result = await invokeGameFunction("submit-answer", {
+      attempt_id: activeAttemptId,
+      question_id: activeQuestion.question_id,
+      delivery_id: activeQuestion.delivery_id,
+      answer: answer,
+      request_id: crypto.randomUUID(),
+      section_key: activeQuestion.section_key || "thursday"
+    });
+    activeQuestion = null;
+    $("question-area").classList.add("hidden");
+    if (result.status === "reset") {
+      gameMessage("انتهت المحاولة بعد بلوغ حد الإجابات الخاطئة. لم يتم خصم أي رصيد مالي.", "error");
+      activeAttemptId = null;
+      return;
+    }
+    if (result.status === "completed") {
+      gameMessage("أكملت التحدي. تم حفظ نتيجتك على الخادم.", "success");
+      activeAttemptId = null;
+      return;
+    }
+    if (result.is_timeout) gameMessage("انتهى الوقت واحتُسب السؤال إجابة خاطئة.", "error");
+    else if (result.is_correct) gameMessage("إجابة صحيحة ✓", "success");
+    else gameMessage("إجابة غير صحيحة.", "error");
+    setTimeout(() => {
+      if (activeAttemptId !== null) loadNextChallengeQuestion();
+    }, 650);
+  } catch (error) {
+    gameMessage(friendlyGameError(error), "error");
+    answerInFlight = false;
+  }
+}
+
+$("start-thursday").addEventListener("click", startThursdayChallenge);
+
 supabase.auth.onAuthStateChange((_event, session) => {
   if (session?.user) {
     showHome(session.user);
