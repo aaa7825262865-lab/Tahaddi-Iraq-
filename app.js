@@ -211,6 +211,11 @@ async function loadNextChallengeQuestion() {
     const data = await invokeGameFunction("get-next-question", { attempt_id: activeAttemptId });
     if (data.complete) {
       gameMessage("انتهت الأسئلة المتاحة في هذه المحاولة.", "success");
+      activeAttemptId = null;
+      return;
+    }
+    if (data.message === "question_bank_incomplete") {
+      gameMessage("بنك أسئلة المسابقة يحتاج إلى استكمال.", "error");
       return;
     }
     if (!data.question_id || !data.delivery_id || !data.expires_at) {
