@@ -40,3 +40,20 @@ The current public.handle_new_user() trigger inserts a profile using new.id and 
 - Confirm one account cannot read or mutate another account's profile, wallet, attempts, referrals, or withdrawals.
 - Confirm persistent sessions restore the correct account after app restart.
 - Keep all tests isolated from production users and balances.
+
+## Follow-up verification (2026-12-02)
+
+The current Supabase Identity Linking documentation still describes automatic linking by matching email and documents manual linking as a separate beta feature. It does not document a project setting that disables automatic linking for the built-in Google and Facebook providers.
+
+The Supabase Auth changelog through 2.199.0 (2026-11-25) includes improvements to custom OAuth providers, but those release notes do not establish a switch to disable built-in-provider automatic linking. Do not treat custom OIDC provider support as proof that Google/Facebook built-in login can create a separate Auth user with the same email.
+
+The connected Supabase management tools available for this project expose project/database/function operations but no Auth-provider configuration read/write operation. No provider settings were changed during this review.
+
+Official references checked:
+- https://supabase.com/docs/guides/auth/auth-identity-linking (updated 2026-11-24)
+- https://supabase.com/docs/guides/auth/identities (updated 2026-11-24)
+- https://github.com/supabase/auth/blob/master/CHANGELOG.md (latest inspected release 2.199.0, 2026-11-25)
+
+## Decision before implementation
+
+Do not alter the built-in Google/Facebook scopes or deploy a custom auth gateway as an experiment in production. First select and design a supported architecture that can guarantee a distinct trusted Auth subject for each provider, then test it away from production. Until that is completed, strict account separation is supported by the database trigger only when Auth creates distinct users; it is not guaranteed for same-email OAuth sign-ins.
