@@ -40,6 +40,14 @@
             <label class="field"><span>البريد الإلكتروني</span><input id="email-address" type="email" autocomplete="email" required placeholder="name@example.com"></label>
             <label class="field"><span>كلمة المرور</span><input id="email-password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل"></label>
             <button id="email-submit" class="primary-btn" type="submit">تسجيل الدخول</button>
+            <button id="email-forgot-password" class="text-btn" type="button">نسيت كلمة المرور؟</button>
+          </form>
+        </div>
+        <div id="password-recovery-panel" class="hidden">
+          <form id="password-recovery-form" novalidate>
+            <label class="field"><span>كلمة المرور الجديدة</span><input id="new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل"></label>
+            <label class="field"><span>تأكيد كلمة المرور</span><input id="confirm-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="أعد كتابة كلمة المرور"></label>
+            <button id="password-recovery-submit" class="primary-btn" type="submit">حفظ كلمة المرور الجديدة</button>
           </form>
         </div>
         <div id="phone-auth-panel" class="hidden">
