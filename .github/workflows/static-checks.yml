@@ -33,9 +33,10 @@ jobs:
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'تحقق واتساب إلزامي عند طلب السحب']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
+          if (!html.includes('تحقق واتساب إلزامي عند طلب السحب')) throw new Error('Withdrawal WhatsApp verification notice is missing');
           if (!app.includes('options: { data: { phone } }')) throw new Error('Phone-only signup must attach the submitted phone as unverified metadata');
           if (/signInWithOtp|verifyOtp/.test(app)) throw new Error('Signup must not request OTP');
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
