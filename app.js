@@ -31,7 +31,7 @@ async function showHome(user, notice = "") {
     accountMessage.textContent = notice;
     accountMessage.classList.toggle("hidden", !notice);
   }
-  $("player-phone").textContent = user.phone || "";
+  $("player-phone").textContent = user.phone || user.user_metadata?.phone || "رقم غير متاح";
   $("player-name").textContent = user.user_metadata?.display_name || "لاعبنا";
   $("referral-code").textContent = "جارٍ التحميل…";
 
