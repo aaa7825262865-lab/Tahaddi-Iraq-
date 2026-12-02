@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
     const details = String(body.account_details ?? "");
     const requestKey = String(body.request_key ?? "");
 
-    if (!Number.isSafeInteger(amount) || amount < 25000
+    if (!Number.isSafeInteger(amount) || amount <= 0
       || !["zain_cash", "mastercard", "asiacell_credit", "atheer"].includes(method)
       || details.trim().length < 2 || details.trim().length > 300
       || requestKey.trim().length < 8 || requestKey.trim().length > 120) {
