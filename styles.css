@@ -52,3 +52,6 @@ footer{text-align:center;color:#71849b;font-size:11px;padding:22px 0 4px}
 .answer-option:focus-visible,.answer-option:hover{border-color:#e7b65a;outline:none}
 .answer-option:disabled{opacity:.55;cursor:wait}
 @media(max-width:420px){.answer-options{grid-template-columns:1fr}.question-text{font-size:17px}}
+
+.auth-actions { display: flex; gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-top: .75rem; }
+.auth-actions .text-btn { min-height: 40px; }
