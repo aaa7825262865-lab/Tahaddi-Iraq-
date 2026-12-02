@@ -33,7 +33,7 @@ jobs:
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
