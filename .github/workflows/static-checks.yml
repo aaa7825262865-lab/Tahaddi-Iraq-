@@ -1,0 +1,43 @@
+name: Static checks
+
+on:
+  push:
+    branches:
+      - codex/integration-and-safety-fixes
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js && node --check sw.js
+      - name: Check required challenge controls
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message'];
+          for (const id of requiredHtmlIds) {
+            if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
+          }
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId']) {
+            if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
+          }
+          if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
+            throw new Error('Friday challenge must not be present');
+          }
+          console.log('Static challenge checks passed.');
+          NODE
