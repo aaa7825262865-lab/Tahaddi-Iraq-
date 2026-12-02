@@ -33,7 +33,7 @@ jobs:
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount < 25000', 'function verificationPhone()']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount <= 0', 'function verificationPhone()']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
           if (!html.includes('تحقق واتساب إلزامي عند طلب السحب')) throw new Error('Withdrawal WhatsApp verification notice is missing');
@@ -54,7 +54,8 @@ jobs:
           const app = fs.readFileSync('app.js', 'utf8');
           const html = fs.readFileSync('index.html', 'utf8');
           const server = fs.readFileSync('supabase/functions/request-withdrawal/index.ts', 'utf8');
-          if (!server.includes('amount < 25000')) throw new Error('Server withdrawal source must enforce the 25,000 IQD minimum');
+          if (!server.includes('amount <= 0')) throw new Error('Server must reject zero and negative withdrawal amounts');
+          if (/25000|25,000/.test(app + html + server)) throw new Error('A withdrawal minimum must not be enforced or displayed');
           if (!server.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
           if (!server.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
           if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
