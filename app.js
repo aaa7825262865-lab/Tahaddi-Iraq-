@@ -189,6 +189,7 @@ function friendlyGameError(error) {
 async function startChallenge(challengeType) {
   const button = $(challengeType === "daily" ? "start-daily" : "start-thursday");
   button.disabled = true;
+  $("game-title").textContent = challengeType === "daily" ? "التحديات اليومية" : "تحدّي الخميس";
   $("game-view").classList.remove("hidden");
   $("question-area").classList.add("hidden");
   gameMessage("جارٍ الاتصال بالمسابقة…");
