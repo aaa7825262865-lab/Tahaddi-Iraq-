@@ -44,14 +44,13 @@ async function showHome(user, notice = "") {
   if (error) {
     $("referral-code").textContent = "تعذّر التحميل";
     console.error("Profile read failed:", error.message);
-    return;
-  }
-  if (data) {
+  } else if (data) {
     $("player-name").textContent = data.display_name || user.user_metadata?.display_name || "لاعبنا";
     $("referral-code").textContent = data.referral_code || "غير متوفر";
   } else {
     $("referral-code").textContent = "لم يُنشأ الملف الشخصي";
   }
+  await refreshWalletAndVerification(user);
 }
 
 
@@ -257,6 +256,148 @@ $("signout").addEventListener("click", async () => {
   if (error) { showMessage(error.message, "error"); return; }
   showAuthChooser();
   showAuth();
+});
+
+// Wallet, WhatsApp verification and withdrawal are connected to existing server functions.
+// The server remains authoritative for winner eligibility, verified phone and available prize balance.
+let verifiedPhoneForSession = null;
+function formatIQD(value) {
+  return new Intl.NumberFormat("ar-IQ", { maximumFractionDigits: 0 }).format(Number(value || 0)) + " د.ع";
+}
+function friendlyWithdrawalError(code) {
+  const messages = {
+    verified_phone_required: "يجب توثيق رقم الهاتف عبر واتساب قبل طلب السحب.",
+    withdrawal_only_for_competition_winners: "السحب متاح للفائزين الذين أُضيفت جائزتهم إلى رصيد الجوائز فقط.",
+    withdrawal_already_pending: "لديك طلب سحب قيد المعالجة بالفعل.",
+    insufficient_prize_balance: "رصيد الجوائز غير كافٍ للمبلغ المطلوب.",
+    invalid_withdrawal_request: "تحقق من مبلغ السحب وطريقة الدفع وبيانات الحساب.",
+    too_many_requests: "طلبات التحقق كثيرة. انتظر قليلاً ثم حاول مجدداً.",
+    invalid_or_expired_code: "رمز واتساب غير صحيح أو انتهت صلاحيته.",
+    phone_already_linked_to_another_account: "هذا الرقم موثق في حساب آخر.",
+    profile_not_found: "لم نعثر على ملف اللاعب المرتبط بهذه الجلسة."
+  };
+  return messages[code] || "تعذّر إكمال الطلب حالياً. حاول لاحقاً.";
+}
+async function refreshWalletAndVerification(user = currentUser) {
+  if (!user) return;
+  $("prize-balance").textContent = "جارٍ التحميل…";
+  $("verified-phone-status").textContent = "جارٍ التحقق…";
+  const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: requests, error: requestsError }] = await Promise.all([
+    supabase.from("wallets").select("prize_balance").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("verified_phone, phone_verified_at").eq("id", user.id).maybeSingle(),
+    supabase.from("withdrawal_requests").select("amount, method, status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5)
+  ]);
+  $("prize-balance").textContent = walletError ? "تعذّر تحميل الرصيد" : formatIQD(wallet?.prize_balance || 0);
+  verifiedPhoneForSession = profile?.verified_phone || null;
+  const verified = Boolean(profile?.verified_phone && profile?.phone_verified_at);
+  $("verified-phone-status").textContent = verified ? "موثّق عبر واتساب" : "غير موثّق";
+  $("verified-phone-status").classList.toggle("status-ok", verified);
+  $("whatsapp-verification-panel").classList.toggle("hidden", verified);
+  $("withdrawal-form").classList.toggle("hidden", !verified);
+  const phone = normalizeIraqiPhone(user.user_metadata?.phone || user.phone || "");
+  $("whatsapp-phone").textContent = phone || "لا يوجد رقم صالح في الحساب";
+  $("send-whatsapp-code").disabled = !phone || verified;
+  $("withdrawal-history").replaceChildren();
+  if (requestsError) {
+    $("withdrawal-history").textContent = "تعذّر تحميل سجل الطلبات.";
+  } else if (!requests?.length) {
+    $("withdrawal-history").textContent = "لا توجد طلبات سحب سابقة.";
+  } else {
+    for (const request of requests) {
+      const item = document.createElement("div");
+      item.className = "withdrawal-history-row";
+      const status = request.status === "pending" ? "قيد المراجعة" : request.status === "approved" ? "موافق عليه" : request.status === "paid" ? "تم الدفع" : request.status;
+      item.textContent = formatIQD(request.amount) + " · " + status + " · " + new Date(request.created_at).toLocaleDateString("ar-IQ");
+      $("withdrawal-history").appendChild(item);
+    }
+  }
+  if (profileError) $("verified-phone-status").textContent = "تعذّر تحميل حالة التوثيق";
+}
+async function sendWhatsAppVerificationCode() {
+  const phone = normalizeIraqiPhone(currentUser?.user_metadata?.phone || currentUser?.phone || "");
+  if (!phone) throw new Error("لا يوجد رقم هاتف صالح مرتبط بهذا الحساب.");
+  const { data, error } = await supabase.functions.invoke("phone-otp", { body: { action: "send", phone } });
+  if (error || data?.error) throw new Error(data?.error || error?.message || "otp_send_failed");
+  $("whatsapp-code-panel").classList.remove("hidden");
+  $("whatsapp-code").focus();
+}
+$("send-whatsapp-code").addEventListener("click", async () => {
+  const button = $("send-whatsapp-code");
+  button.disabled = true;
+  try {
+    await sendWhatsAppVerificationCode();
+    $("whatsapp-message").textContent = "أرسلنا رمز التحقق عبر واتساب إلى " + $("whatsapp-phone").textContent;
+    $("whatsapp-message").className = "message success";
+  } catch (error) {
+    $("whatsapp-message").textContent = friendlyWithdrawalError(error.message);
+    $("whatsapp-message").className = "message error";
+  } finally {
+    button.disabled = Boolean(verifiedPhoneForSession);
+  }
+});
+$("verify-whatsapp-code").addEventListener("click", async () => {
+  const button = $("verify-whatsapp-code");
+  const code = $("whatsapp-code").value.trim();
+  const phone = normalizeIraqiPhone(currentUser?.user_metadata?.phone || currentUser?.phone || "");
+  if (!/^\\d{6}$/.test(code)) {
+    $("whatsapp-message").textContent = "أدخل رمز واتساب المكوّن من 6 أرقام.";
+    $("whatsapp-message").className = "message error";
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.functions.invoke("phone-otp", { body: { action: "verify", phone, code } });
+    if (error || data?.error || data?.verified !== true) throw new Error(data?.error || error?.message || "invalid_or_expired_code");
+    $("whatsapp-message").textContent = "تم توثيق رقمك بنجاح. أصبح بإمكانك تقديم طلب سحب إذا كنت مستوفياً لشروط الفوز والرصيد.";
+    $("whatsapp-message").className = "message success";
+    $("whatsapp-code-panel").classList.add("hidden");
+    $("whatsapp-code").value = "";
+    await refreshWalletAndVerification();
+  } catch (error) {
+    $("whatsapp-message").textContent = friendlyWithdrawalError(error.message);
+    $("whatsapp-message").className = "message error";
+  } finally {
+    button.disabled = false;
+  }
+});
+$("withdrawal-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("submit-withdrawal");
+  const amount = Number($("withdrawal-amount").value);
+  const method = $("withdrawal-method").value;
+  const accountDetails = $("withdrawal-account-details").value.trim();
+  if (!Number.isSafeInteger(amount) || amount < 25000) {
+    $("withdrawal-message").textContent = "الحد الأدنى لطلب السحب هو 25,000 دينار عراقي.";
+    $("withdrawal-message").className = "message error";
+    return;
+  }
+  if (!method || accountDetails.length < 2) {
+    $("withdrawal-message").textContent = "أكمل طريقة الدفع وبيانات الحساب.";
+    $("withdrawal-message").className = "message error";
+    return;
+  }
+  if (!verifiedPhoneForSession) {
+    $("withdrawal-message").textContent = "وثّق رقمك عبر واتساب أولاً.";
+    $("withdrawal-message").className = "message error";
+    return;
+  }
+  if (!confirm("تأكيد طلب سحب بقيمة " + formatIQD(amount) + "؟ سيحجز الخادم المبلغ من رصيد الجوائز إذا استوفيت الشروط.")) return;
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.functions.invoke("request-withdrawal", {
+      body: { amount, method, account_details: accountDetails, request_key: crypto.randomUUID() }
+    });
+    if (error || data?.error || data?.ok !== true) throw new Error(data?.error || error?.message || "withdrawal_request_failed");
+    $("withdrawal-message").textContent = "تم تسجيل طلب السحب رقم " + data.withdrawal_id + " وهو قيد المراجعة.";
+    $("withdrawal-message").className = "message success";
+    $("withdrawal-form").reset();
+    await refreshWalletAndVerification();
+  } catch (error) {
+    $("withdrawal-message").textContent = friendlyWithdrawalError(error.message);
+    $("withdrawal-message").className = "message error";
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // Challenge flow: all scoring and answer validation remain server-side.
