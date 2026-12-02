@@ -87,17 +87,33 @@
             <div class="challenge-icon">؟</div>
             <div class="challenge-copy">
               <strong>تحدّي الخميس</strong>
-              <span>يُفعّل بعد اكتمال اختبار التوقيت والتأهل.</span>
+              <span>الخميس من 6 إلى 10 مساءً · 15 ثانية لكل سؤال · 3 فائزين.</span>
             </div>
-            <span class="lock-icon" aria-label="مغلق">🔒</span>
+            <button id="start-thursday" class="small-action" type="button">ابدأ</button>
           </div>
           <div class="challenge-row">
             <div class="challenge-icon">★</div>
             <div class="challenge-copy">
-              <strong>التحدي اليومي</strong>
-              <span>غير متاح حالياً – قيد الاختبار</span>
+              <strong>تحدّي الجمعة</strong>
+              <span>قيد التجهيز. لن يُفتح قبل إضافة بنك الأسئلة واختبار التصفير.</span>
             </div>
             <span class="lock-icon" aria-label="مغلق">🔒</span>
+          </div>
+        </section>
+
+        <section id="game-view" class="panel game-panel hidden" aria-live="polite">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">المسابقة المباشرة</div>
+              <h2>تحدّي الخميس</h2>
+            </div>
+            <span id="question-timer" class="lock-pill">15 ثانية</span>
+          </div>
+          <div id="game-message" class="message" role="status">اضغط ابدأ عند فتح المسابقة.</div>
+          <div id="question-area" class="hidden">
+            <div id="question-category" class="eyebrow"></div>
+            <h2 id="question-text" class="question-text"></h2>
+            <div id="answer-options" class="answer-options"></div>
           </div>
         </section>
 
