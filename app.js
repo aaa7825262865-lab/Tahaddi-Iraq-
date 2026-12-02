@@ -52,12 +52,96 @@ async function showHome(user) {
 }
 
 
+let authMethod = null;
+let authMode = "login";
+function showAuthChooser() {
+  authMethod = null;
+  $("auth-choices").classList.remove("hidden");
+  $("email-auth-panel").classList.add("hidden");
+  $("phone-auth-panel").classList.add("hidden");
+  $("auth-back").classList.add("hidden");
+  $("auth-title").textContent = "مرحباً بك في تحدّي العراق";
+  $("auth-description").textContent = "اختر طريقة التسجيل أو الدخول التي تناسبك.";
+  showMessage("");
+}
+function chooseAuthMethod(method) {
+  authMethod = method;
+  $("auth-choices").classList.add("hidden");
+  $("auth-back").classList.remove("hidden");
+  $("email-auth-panel").classList.toggle("hidden", method !== "email");
+  $("phone-auth-panel").classList.toggle("hidden", method !== "phone");
+  $("auth-title").textContent = method === "email" ? "البريد الإلكتروني" : "رقم الهاتف";
+  $("auth-description").textContent = method === "email"
+    ? "استخدم بريدك الإلكتروني وكلمة المرور."
+    : "أدخل رقم هاتفك العراقي وسنرسل رمز التحقق عبر WhatsApp.";
+  showMessage("");
+}
+$("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
+$("auth-phone-choice").addEventListener("click", () => { chooseAuthMethod("phone"); resetOtpForm(); });
+$("auth-google-choice").addEventListener("click", async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin }
+  });
+  if (error) showMessage(error.message || "تعذّر بدء الدخول عبر Google.", "error");
+});
+$("auth-facebook-choice").addEventListener("click", async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "facebook",
+    options: { redirectTo: window.location.origin }
+  });
+  if (error) showMessage(error.message || "تعذّر بدء الدخول عبر Facebook.", "error");
+});
+$("auth-back").addEventListener("click", showAuthChooser);
+$("email-mode-login").addEventListener("click", () => {
+  authMode = "login";
+  $("email-name-field").classList.add("hidden");
+  $("email-submit").textContent = "تسجيل الدخول";
+  $("email-mode-login").classList.add("active");
+  $("email-mode-signup").classList.remove("active");
+  showMessage("");
+});
+$("email-mode-signup").addEventListener("click", () => {
+  authMode = "signup";
+  $("email-name-field").classList.remove("hidden");
+  $("email-submit").textContent = "إنشاء حساب";
+  $("email-mode-signup").classList.add("active");
+  $("email-mode-login").classList.remove("active");
+  showMessage("");
+});
+$("email-auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("email-submit");
+  button.disabled = true;
+  showMessage("");
+  try {
+    const email = $("email-address").value.trim();
+    const password = $("email-password").value;
+    if (!email || password.length < 8) throw new Error("أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 8 أحرف على الأقل.");
+    if (authMode === "signup") {
+      const displayName = $("email-display-name").value.trim();
+      if (!displayName) throw new Error("اكتب اسمك لإكمال إنشاء الحساب.");
+      const { data, error } = await supabase.auth.signUp({
+        email, password, options: { data: { display_name: displayName } }
+      });
+      if (error) throw error;
+      if (data.session && data.user) await showHome(data.user);
+      else showMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده ثم سجّل الدخول.", "success");
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await showHome(data.user);
+    }
+  } catch (error) {
+    showMessage(error.message || "تعذّر إكمال العملية.", "error");
+  } finally { button.disabled = false; }
+});
 function normalizeIraqiPhone(value) {
-  let digits = String(value || "").replace(/[\s()+-]/g, "");
+  let digits = String(value || "").replace(/[\\s()+-]/g, "");
   if (digits.startsWith("00964")) digits = digits.slice(2);
   if (digits.startsWith("07")) digits = "964" + digits.slice(1);
   else if (digits.startsWith("7")) digits = "964" + digits;
-  return /^9647\d{9}$/.test(digits) ? "+" + digits : null;
+  return /^9647\\d{9}$/.test(digits) ? "+" + digits : null;
 }
 function resetOtpForm() {
   otpSent = false; pendingPhone = null;
@@ -67,7 +151,7 @@ function resetOtpForm() {
   $("submit-auth").textContent = "إرسال رمز واتساب";
   $("resend-otp").classList.add("hidden");
 }
-form.addEventListener("submit", async (event) => {
+$("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("submit-auth"); button.disabled = true; showMessage("");
   try {
@@ -84,14 +168,13 @@ form.addEventListener("submit", async (event) => {
       showMessage("أرسلنا رمز التحقق عبر WhatsApp. أدخله لإكمال الدخول.", "success");
     } else {
       const token = $("otp").value.trim();
-      if (!/^\d{6}$/.test(token)) throw new Error("أدخل رمز التحقق المكوّن من 6 أرقام.");
+      if (!/^\\d{6}$/.test(token)) throw new Error("أدخل رمز التحقق المكوّن من 6 أرقام.");
       const { data, error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
       if (error) throw error;
       if (!data.session || !data.user) throw new Error("لم تُنشأ جلسة دخول. أعد المحاولة.");
       await showHome(data.user);
     }
   } catch (error) {
-    console.error("Phone authentication error:", error);
     showMessage(error.message || "تعذّر إكمال الدخول. حاول مرة أخرى.", "error");
   } finally { button.disabled = false; }
 });
@@ -106,17 +189,13 @@ $("resend-otp").addEventListener("click", async () => {
   finally { button.disabled = false; }
 });
 $("change-phone").addEventListener("click", resetOtpForm);
-
 $("signout").addEventListener("click", async () => {
   const { error } = await supabase.auth.signOut();
-  if (error) {
-    showMessage(error.message, "error");
-    return;
-  }
+  if (error) { showMessage(error.message, "error"); return; }
   resetOtpForm();
+  showAuthChooser();
   showAuth();
 });
-
 
 // Challenge flow: all scoring and answer validation remain server-side.
 let activeAttemptId = null;
@@ -316,7 +395,7 @@ const { data: sessionData } = await supabase.auth.getSession();
 if (sessionData.session?.user) {
   await showHome(sessionData.session.user);
 } else {
-  resetOtpForm();
+  showAuthChooser();
   showAuth();
 }
 
