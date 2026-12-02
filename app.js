@@ -264,6 +264,9 @@ let verifiedPhoneForSession = null;
 function formatIQD(value) {
   return new Intl.NumberFormat("ar-IQ", { maximumFractionDigits: 0 }).format(Number(value || 0)) + " د.ع";
 }
+function verificationPhone() {
+  return normalizeIraqiPhone($("whatsapp-phone-input").value || currentUser?.user_metadata?.phone || currentUser?.phone || "");
+}
 function friendlyWithdrawalError(code) {
   const messages = {
     verified_phone_required: "يجب توثيق رقم الهاتف عبر واتساب قبل طلب السحب.",
@@ -295,8 +298,9 @@ async function refreshWalletAndVerification(user = currentUser) {
   $("whatsapp-verification-panel").classList.toggle("hidden", verified);
   $("withdrawal-form").classList.toggle("hidden", !verified);
   const phone = normalizeIraqiPhone(user.user_metadata?.phone || user.phone || "");
-  $("whatsapp-phone").textContent = phone || "لا يوجد رقم صالح في الحساب";
-  $("send-whatsapp-code").disabled = !phone || verified;
+  $("whatsapp-phone").textContent = phone || "أدخل رقمك للتوثيق";
+  $("whatsapp-phone-input").value = phone || "";
+  $("send-whatsapp-code").disabled = verified;
   $("withdrawal-history").replaceChildren();
   if (requestsError) {
     $("withdrawal-history").textContent = "تعذّر تحميل سجل الطلبات.";
@@ -314,7 +318,7 @@ async function refreshWalletAndVerification(user = currentUser) {
   if (profileError) $("verified-phone-status").textContent = "تعذّر تحميل حالة التوثيق";
 }
 async function sendWhatsAppVerificationCode() {
-  const phone = normalizeIraqiPhone(currentUser?.user_metadata?.phone || currentUser?.phone || "");
+  const phone = verificationPhone();
   if (!phone) throw new Error("لا يوجد رقم هاتف صالح مرتبط بهذا الحساب.");
   const { data, error } = await supabase.functions.invoke("phone-otp", { body: { action: "send", phone } });
   if (error || data?.error) throw new Error(data?.error || error?.message || "otp_send_failed");
@@ -338,7 +342,7 @@ $("send-whatsapp-code").addEventListener("click", async () => {
 $("verify-whatsapp-code").addEventListener("click", async () => {
   const button = $("verify-whatsapp-code");
   const code = $("whatsapp-code").value.trim();
-  const phone = normalizeIraqiPhone(currentUser?.user_metadata?.phone || currentUser?.phone || "");
+  const phone = verificationPhone();
   if (!/^\\d{6}$/.test(code)) {
     $("whatsapp-message").textContent = "أدخل رمز واتساب المكوّن من 6 أرقام.";
     $("whatsapp-message").className = "message error";
