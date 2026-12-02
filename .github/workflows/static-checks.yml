@@ -29,15 +29,18 @@ jobs:
           import fs from 'node:fs';
           const html = fs.readFileSync('index.html', 'utf8');
           const app = fs.readFileSync('app.js', 'utf8');
-          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message'];
+          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message', 'email-forgot-password', 'password-recovery-panel', 'password-recovery-form', 'new-password', 'confirm-new-password'];
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
             throw new Error('Friday challenge must not be present');
           }
-          console.log('Static challenge checks passed.');
+          if (/provider:\s*["'](google|facebook)["']/.test(app)) {
+  throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
+}
+console.log('Static challenge and authentication checks passed.');
           NODE
