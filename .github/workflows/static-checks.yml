@@ -44,3 +44,5 @@ jobs:
           }
           console.log('Static challenge and authentication checks passed.');
           NODE
+      - name: Check daily round question mapping
+        run: node tests/daily-round-mapping.test.mjs
