@@ -143,6 +143,7 @@ $("signout").addEventListener("click", async () => {
 // Challenge flow: all scoring and answer validation remain server-side.
 let activeAttemptId = null;
 let activeQuestion = null;
+let activeChallengeType = "thursday";
 let questionTimer = null;
 let answerInFlight = false;
 
@@ -177,7 +178,7 @@ function friendlyGameError(error) {
   const code = String(error && error.message || "");
   const messages = {
     competition_not_ready: "المسابقة لم تُفعّل بعد. حاول لاحقاً.",
-    competition_closed: "التحدي مغلق حالياً. يفتح يوم الخميس من 6 إلى 10 مساءً.",
+    competition_closed: "التحدي مغلق حالياً. تحقق من موعد فتح التحدي.",
     attempt_not_active: "انتهت هذه المحاولة. ابدأ محاولة جديدة.",
     question_bank_incomplete: "بنك أسئلة المسابقة يحتاج إلى استكمال.",
     unauthorized: "انتهت جلسة الدخول. سجّل الدخول مجدداً."
@@ -185,14 +186,15 @@ function friendlyGameError(error) {
   return messages[code] || "تعذّر إكمال العملية. حاول مرة أخرى.";
 }
 
-async function startThursdayChallenge() {
-  const button = $("start-thursday");
+async function startChallenge(challengeType) {
+  const button = $(challengeType === "daily" ? "start-daily" : "start-thursday");
   button.disabled = true;
   $("game-view").classList.remove("hidden");
   $("question-area").classList.add("hidden");
   gameMessage("جارٍ الاتصال بالمسابقة…");
   try {
-    const data = await invokeGameFunction("start-challenge", { challenge_type: "thursday" });
+    activeChallengeType = challengeType;
+    const data = await invokeGameFunction("start-challenge", { challenge_type: challengeType });
     if (!data.attempt_id) throw new Error("تعذّر إنشاء محاولة المسابقة.");
     activeAttemptId = data.attempt_id;
     await loadNextChallengeQuestion();
@@ -268,7 +270,7 @@ async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
       delivery_id: activeQuestion.delivery_id,
       answer: answer,
       request_id: requestId,
-      section_key: activeQuestion.section_key || "thursday"
+      section_key: activeQuestion.section_key || activeChallengeType
     });
     activeQuestion = null;
     $("question-area").classList.add("hidden");
@@ -299,7 +301,8 @@ async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
   }
 }
 
-$("start-thursday").addEventListener("click", startThursdayChallenge);
+$("start-thursday").addEventListener("click", () => startChallenge("thursday"));
+$("start-daily").addEventListener("click", () => startChallenge("daily"));
 
 supabase.auth.onAuthStateChange((_event, session) => {
   if (session?.user) {
