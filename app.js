@@ -59,9 +59,23 @@ function showAuthChooser() {
   $("auth-choices").classList.remove("hidden");
   $("email-auth-panel").classList.add("hidden");
   $("phone-auth-panel").classList.add("hidden");
+  $("password-recovery-panel").classList.add("hidden");
   $("auth-back").classList.add("hidden");
   $("auth-title").textContent = "مرحباً بك في تحدّي العراق";
   $("auth-description").textContent = "اختر طريقة التسجيل أو الدخول التي تناسبك.";
+  showMessage("");
+}
+
+function showPasswordRecovery() {
+  authView.classList.remove("hidden");
+  homeView.classList.add("hidden");
+  $("auth-choices").classList.add("hidden");
+  $("email-auth-panel").classList.add("hidden");
+  $("phone-auth-panel").classList.add("hidden");
+  $("password-recovery-panel").classList.remove("hidden");
+  $("auth-back").classList.remove("hidden");
+  $("auth-title").textContent = "تعيين كلمة مرور جديدة";
+  $("auth-description").textContent = "أدخل كلمة مرور جديدة لحسابك.";
   showMessage("");
 }
 function chooseAuthMethod(method) {
@@ -78,25 +92,20 @@ function chooseAuthMethod(method) {
 }
 $("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
 $("auth-phone-choice").addEventListener("click", () => { chooseAuthMethod("phone"); resetOtpForm(); });
-$("auth-google-choice").addEventListener("click", async () => {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin }
-  });
-  if (error) showMessage(error.message || "تعذّر بدء الدخول عبر Google.", "error");
+// Keep social sign-in blocked until the independent custom providers are
+// created and their no-linking behavior has passed the isolated test matrix.
+$("auth-google-choice").addEventListener("click", () => {
+  showMessage("تسجيل Google قيد التجهيز. لن نفعّله قبل ضمان استقلال الحساب عن بقية طرق التسجيل.", "info");
 });
-$("auth-facebook-choice").addEventListener("click", async () => {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "facebook",
-    options: { redirectTo: window.location.origin }
-  });
-  if (error) showMessage(error.message || "تعذّر بدء الدخول عبر Facebook.", "error");
+$("auth-facebook-choice").addEventListener("click", () => {
+  showMessage("تسجيل Facebook قيد التجهيز. لن نفعّله قبل ضمان استقلال الحساب عن بقية طرق التسجيل.", "info");
 });
 $("auth-back").addEventListener("click", showAuthChooser);
 $("email-mode-login").addEventListener("click", () => {
   authMode = "login";
   $("email-name-field").classList.add("hidden");
   $("email-submit").textContent = "تسجيل الدخول";
+  $("email-forgot-password").classList.remove("hidden");
   $("email-mode-login").classList.add("active");
   $("email-mode-signup").classList.remove("active");
   showMessage("");
@@ -105,9 +114,59 @@ $("email-mode-signup").addEventListener("click", () => {
   authMode = "signup";
   $("email-name-field").classList.remove("hidden");
   $("email-submit").textContent = "إنشاء حساب";
+  $("email-forgot-password").classList.add("hidden");
   $("email-mode-signup").classList.add("active");
   $("email-mode-login").classList.remove("active");
   showMessage("");
+});
+
+$("email-forgot-password").addEventListener("click", async () => {
+  const email = $("email-address").value.trim();
+  if (!email) {
+    showMessage("أدخل بريدك الإلكتروني أولاً، ثم اضغط نسيت كلمة المرور.", "error");
+    $("email-address").focus();
+    return;
+  }
+  const button = $("email-forgot-password");
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+    if (error) throw error;
+    showMessage("إذا كان البريد مسجلاً، فستصلك رسالة تحتوي رابط إعادة تعيين كلمة المرور.", "success");
+  } catch (error) {
+    showMessage(error.message || "تعذّر إرسال رابط إعادة التعيين.", "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("password-recovery-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("password-recovery-submit");
+  const password = $("new-password").value;
+  const confirmation = $("confirm-new-password").value;
+  if (password.length < 8) {
+    showMessage("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.", "error");
+    return;
+  }
+  if (password !== confirmation) {
+    showMessage("كلمتا المرور غير متطابقتين.", "error");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    $("password-recovery-form").reset();
+    showMessage("تم تحديث كلمة المرور بنجاح.", "success");
+    if (data.user) await showHome(data.user);
+  } catch (error) {
+    showMessage(error.message || "تعذّر تحديث كلمة المرور.", "error");
+  } finally {
+    button.disabled = false;
+  }
 });
 $("email-auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -383,13 +442,20 @@ $("retry-answer").addEventListener("click", () => {
 $("start-thursday").addEventListener("click", () => startChallenge("thursday"));
 $("start-daily").addEventListener("click", () => startChallenge("daily"));
 
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (session?.user) {
-    showHome(session.user);
-  } else if (currentUser) {
-    showAuthChooser();
-    showAuth();
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    showPasswordRecovery();
+    return;
   }
+  // Defer Supabase calls until after the auth callback has returned.
+  queueMicrotask(() => {
+    if (session?.user) {
+      showHome(session.user);
+    } else if (currentUser) {
+      showAuthChooser();
+      showAuth();
+    }
+  });
 });
 
 const { data: sessionData } = await supabase.auth.getSession();
