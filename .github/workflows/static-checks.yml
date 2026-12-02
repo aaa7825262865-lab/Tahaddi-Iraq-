@@ -29,11 +29,11 @@ jobs:
           import fs from 'node:fs';
           const html = fs.readFileSync('index.html', 'utf8');
           const app = fs.readFileSync('app.js', 'utf8');
-          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message', 'email-forgot-password', 'password-recovery-panel', 'password-recovery-form', 'new-password', 'confirm-new-password', 'prize-balance', 'verified-phone-status', 'send-whatsapp-code', 'whatsapp-code', 'verify-whatsapp-code', 'withdrawal-form', 'withdrawal-amount', 'withdrawal-method', 'withdrawal-account-details', 'submit-withdrawal', 'withdrawal-history'];
+          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message', 'email-forgot-password', 'password-recovery-panel', 'password-recovery-form', 'new-password', 'confirm-new-password', 'prize-balance', 'verified-phone-status', 'send-whatsapp-code', 'whatsapp-code', 'whatsapp-phone-input', 'verify-whatsapp-code', 'withdrawal-form', 'withdrawal-amount', 'withdrawal-method', 'withdrawal-account-details', 'submit-withdrawal', 'withdrawal-history'];
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount < 25000']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount < 25000', 'function verificationPhone()']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
           if (!html.includes('تحقق واتساب إلزامي عند طلب السحب')) throw new Error('Withdrawal WhatsApp verification notice is missing');
