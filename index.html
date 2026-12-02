@@ -24,26 +24,34 @@
     <main>
       <section id="auth-view" class="panel auth-panel">
         <div class="eyebrow">أهلاً بك</div>
-        <h1 id="auth-title">أنشئ حسابك</h1>
-        <p class="muted" id="auth-description">أدخل رقم هاتفك، وسنرسل رمز التحقق عبر WhatsApp.</p>
-
-        <form id="auth-form" novalidate>
-          <label id="phone-field" class="field">
-            <span>رقم الهاتف العراقي</span>
-            <input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX">
-          </label>
-          <label id="otp-field" class="field hidden">
-            <span>رمز التحقق</span>
-            <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="أدخل الرمز المكوّن من 6 أرقام">
-          </label>
-          <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز واتساب</button>
-        </form>
-        <div class="auth-actions">
-          <button id="resend-otp" class="text-btn hidden" type="button">إعادة إرسال الرمز</button>
-          <button id="change-phone" class="text-btn" type="button">تغيير الرقم</button>
+        <h1 id="auth-title">مرحباً بك في تحدّي العراق</h1>
+        <p class="muted" id="auth-description">اختر طريقة التسجيل أو الدخول التي تناسبك.</p>
+        <div id="auth-choices" class="auth-choices">
+          <button id="auth-email-choice" class="auth-choice" type="button"><span class="auth-choice-icon">✉</span><span><strong>البريد الإلكتروني</strong><small>الدخول أو إنشاء حساب بالبريد وكلمة المرور</small></span></button>
+          <button id="auth-phone-choice" class="auth-choice" type="button"><span class="auth-choice-icon">☎</span><span><strong>رقم الهاتف</strong><small>رمز تحقق يصلك عبر WhatsApp</small></span></button>
+          <button id="auth-google-choice" class="auth-choice" type="button"><span class="auth-choice-icon">G</span><span><strong>Google</strong><small>المتابعة باستخدام حساب Google</small></span></button>
+          <button id="auth-facebook-choice" class="auth-choice" type="button"><span class="auth-choice-icon">f</span><span><strong>Facebook</strong><small>المتابعة باستخدام حساب Facebook</small></span></button>
+        </div>
+        <button id="auth-back" class="text-btn hidden" type="button">العودة إلى طرق الدخول</button>
+        <div id="email-auth-panel" class="hidden">
+          <div class="tabs"><button id="email-mode-login" class="tab active" type="button">تسجيل الدخول</button><button id="email-mode-signup" class="tab" type="button">إنشاء حساب</button></div>
+          <form id="email-auth-form" novalidate>
+            <label id="email-name-field" class="field hidden"><span>الاسم</span><input id="email-display-name" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك"></label>
+            <label class="field"><span>البريد الإلكتروني</span><input id="email-address" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+            <label class="field"><span>كلمة المرور</span><input id="email-password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل"></label>
+            <button id="email-submit" class="primary-btn" type="submit">تسجيل الدخول</button>
+          </form>
+        </div>
+        <div id="phone-auth-panel" class="hidden">
+          <form id="auth-form" novalidate>
+            <label id="phone-field" class="field"><span>رقم الهاتف العراقي</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX"></label>
+            <label id="otp-field" class="field hidden"><span>رمز التحقق</span><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="أدخل الرمز المكوّن من 6 أرقام"></label>
+            <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز واتساب</button>
+          </form>
+          <div class="auth-actions"><button id="resend-otp" class="text-btn hidden" type="button">إعادة إرسال الرمز</button><button id="change-phone" class="text-btn" type="button">تغيير الرقم</button></div>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
-        <p class="small-note">رقم هاتف واحد = حساب واحد. لا تشارك رمز التحقق مع أي شخص.</p>
+        <p class="small-note">اختر طريقة واحدة للدخول. احتفظ ببيانات الدخول الخاصة بك ولا تشارك رمز التحقق مع أي شخص.</p>
       </section>
 
       <section id="home-view" class="hidden">
