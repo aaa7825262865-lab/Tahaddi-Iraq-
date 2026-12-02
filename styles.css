@@ -41,3 +41,14 @@ h1{font-size:27px;line-height:1.3;margin:0 0 8px}h2{font-size:19px;margin:0 0 8p
 .account-panel{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 footer{text-align:center;color:#71849b;font-size:11px;padding:22px 0 4px}
 @media(max-width:420px){.app-shell{width:min(100% - 20px,720px);padding-top:14px}.panel,.welcome-card{padding:18px}.auth-panel{margin:18px auto}h1{font-size:24px}.account-panel{align-items:flex-start;flex-direction:column}.secondary-btn{width:100%}}
+
+/* Challenge gameplay */
+.small-action{border:1px solid #b88942;background:#263d59;color:#f6d28d;border-radius:10px;padding:9px 13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.small-action:disabled{opacity:.5;cursor:wait}
+.game-panel{margin-top:14px}
+.question-text{font-size:19px;line-height:1.8;margin:12px 0 16px}
+.answer-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.answer-option{min-height:54px;text-align:right;padding:13px;border:1px solid #3a526d;border-radius:12px;background:#0d1929;color:#f3f6fb;cursor:pointer;line-height:1.6}
+.answer-option:focus-visible,.answer-option:hover{border-color:#e7b65a;outline:none}
+.answer-option:disabled{opacity:.55;cursor:wait}
+@media(max-width:420px){.answer-options{grid-template-columns:1fr}.question-text{font-size:17px}}
