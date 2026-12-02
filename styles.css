@@ -55,3 +55,12 @@ footer{text-align:center;color:#71849b;font-size:11px;padding:22px 0 4px}
 
 .auth-actions { display: flex; gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-top: .75rem; }
 .auth-actions .text-btn { min-height: 40px; }
+
+.auth-choices{display:grid;gap:10px;margin:22px 0 8px}
+.auth-choice{display:flex;align-items:center;gap:14px;width:100%;padding:14px;text-align:right;border:1px solid #344b66;border-radius:13px;background:#0c1828;color:#fff;cursor:pointer}
+.auth-choice:hover,.auth-choice:focus-visible{border-color:#e7b65a;outline:none}
+.auth-choice-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:11px;background:#263d59;color:#f0c36d;font-size:20px;font-weight:900}
+.auth-choice strong,.auth-choice small{display:block}
+.auth-choice strong{font-size:14px}
+.auth-choice small{font-size:11px;color:#aebdd0;margin-top:4px}
+#auth-back{margin:8px 0}
