@@ -7,11 +7,11 @@ const json = (body: Record<string, unknown>, status = 200) =>
   });
 
 function normalizePhone(value: string): string | null {
-  let digits = value.replace(/[\\s()+-]/g, "");
+  let digits = value.replace(/[\s()+-]/g, "");
   if (digits.startsWith("00964")) digits = digits.slice(2);
   if (digits.startsWith("07")) digits = "964" + digits.slice(1);
   else if (digits.startsWith("7")) digits = "964" + digits;
-  return /^9647\\d{9}$/.test(digits) ? digits : null;
+  return /^9647\d{9}$/.test(digits) ? digits : null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
       : null;
     const otp = event.sms?.otp;
 
-    if (!phone || typeof otp !== "string" || !/^\\d{6}$/.test(otp)) {
+    if (!phone || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
       return json({ error: "invalid_auth_hook_payload" }, 400);
     }
 
