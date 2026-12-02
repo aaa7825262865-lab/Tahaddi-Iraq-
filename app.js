@@ -146,6 +146,7 @@ let activeQuestion = null;
 let activeChallengeType = "thursday";
 let questionTimer = null;
 let answerInFlight = false;
+let pendingAnswerSubmission = null;
 
 function stopQuestionTimer() {
   if (questionTimer) clearInterval(questionTimer);
@@ -210,6 +211,8 @@ async function startChallenge(challengeType) {
 async function loadNextChallengeQuestion() {
   stopQuestionTimer();
   answerInFlight = false;
+  pendingAnswerSubmission = null;
+  $("retry-answer").classList.add("hidden");
   $("question-area").classList.add("hidden");
   try {
     const data = await invokeGameFunction("get-next-question", { attempt_id: activeAttemptId });
@@ -263,6 +266,8 @@ function startQuestionCountdown(expiresAt) {
 async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
   if (!activeQuestion || answerInFlight) return;
   answerInFlight = true;
+  pendingAnswerSubmission = { answer, requestId };
+  $("retry-answer").classList.add("hidden");
   stopQuestionTimer();
   Array.from($("answer-options").querySelectorAll("button")).forEach(button => { button.disabled = true; });
   try {
@@ -275,6 +280,8 @@ async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
       section_key: activeQuestion.section_key || activeChallengeType
     });
     activeQuestion = null;
+    pendingAnswerSubmission = null;
+    $("retry-answer").classList.add("hidden");
     $("question-area").classList.add("hidden");
     if (result.status === "reset") {
       gameMessage("انتهت المحاولة بعد بلوغ حد الإجابات الخاطئة. لم يتم خصم أي رصيد مالي.", "error");
@@ -299,9 +306,15 @@ async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
       setTimeout(() => submitChallengeAnswer(null, requestId), 350);
       return;
     }
-    gameMessage(friendlyGameError(error), "error");
+    gameMessage(friendlyGameError(error) + " اضغط إعادة المحاولة لإرسال نفس الطلب بأمان.", "error");
+    $("retry-answer").classList.remove("hidden");
   }
 }
+
+$("retry-answer").addEventListener("click", () => {
+  if (!pendingAnswerSubmission || answerInFlight) return;
+  submitChallengeAnswer(pendingAnswerSubmission.answer, pendingAnswerSubmission.requestId);
+});
 
 $("start-thursday").addEventListener("click", () => startChallenge("thursday"));
 $("start-daily").addEventListener("click", () => startChallenge("daily"));
