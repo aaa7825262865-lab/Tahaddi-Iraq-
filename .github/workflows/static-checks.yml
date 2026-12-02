@@ -60,7 +60,7 @@ jobs:
           if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
           if (!app.includes('functions.invoke("request-withdrawal"')) throw new Error('Withdrawal endpoint is not connected');
           if (!html.includes('id="whatsapp-phone-input"')) throw new Error('Manual WhatsApp number field is missing');
-          if (!/^\\d{6}$/.test('123456') || /^\\d{6}$/.test('12x456')) throw new Error('Six-digit OTP validation regression');
+          if (!/^[0-9]{6}$/.test('123456') || /^[0-9]{6}$/.test('12x456')) throw new Error('Six-digit OTP validation regression');
           console.log('Withdrawal source and client integration checks passed.');
           NODE
       - name: Check daily round question mapping
