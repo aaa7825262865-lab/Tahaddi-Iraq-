@@ -178,6 +178,7 @@ function friendlyGameError(error) {
   const code = String(error && error.message || "");
   const messages = {
     competition_not_ready: "المسابقة لم تُفعّل بعد. حاول لاحقاً.",
+    daily_attempt_already_used: "استخدمت التحدي اليومي لهذا اليوم. عُد غداً.",
     competition_closed: "التحدي مغلق حالياً. تحقق من موعد فتح التحدي.",
     attempt_not_active: "انتهت هذه المحاولة. ابدأ محاولة جديدة.",
     question_bank_incomplete: "بنك أسئلة المسابقة يحتاج إلى استكمال.",
