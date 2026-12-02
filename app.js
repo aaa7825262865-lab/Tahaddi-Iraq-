@@ -283,6 +283,13 @@ async function submitChallengeAnswer(answer, requestId = crypto.randomUUID()) {
     pendingAnswerSubmission = null;
     $("retry-answer").classList.add("hidden");
     $("question-area").classList.add("hidden");
+    // An idempotent retry returns the original event without a fresh attempt status.
+    // Resume by asking the server for the next question; this never resubmits the answer.
+    if (result.duplicate) {
+      gameMessage("تم استلام إجابتك سابقاً. نتحقق من حالة المحاولة…");
+      await loadNextChallengeQuestion();
+      return;
+    }
     if (result.status === "reset") {
       gameMessage("انتهت المحاولة بعد بلوغ حد الإجابات الخاطئة. لم يتم خصم أي رصيد مالي.", "error");
       activeAttemptId = null;
