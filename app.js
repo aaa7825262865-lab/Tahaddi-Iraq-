@@ -10,8 +10,6 @@ const homeView = $("home-view");
 const form = $("auth-form");
 const message = $("message");
 let currentUser = null;
-let otpSent = false;
-let pendingPhone = null;
 
 $("year").textContent = new Date().getFullYear();
 
@@ -101,13 +99,11 @@ function chooseAuthMethod(method) {
   $("auth-title").textContent = method === "email" ? "البريد الإلكتروني" : "رقم الهاتف";
   $("auth-description").textContent = method === "email"
     ? "استخدم بريدك الإلكتروني وكلمة المرور."
-    : "أدخل رقم هاتفك العراقي وسنرسل رمز التحقق عبر WhatsApp.";
+    : "أدخل رقم هاتفك لإنشاء حساب مرتبط بهذا الجهاز، دون رمز تحقق.";
   showMessage("");
 }
 $("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
-$("auth-phone-choice").addEventListener("click", () => {
-  showMessage("تسجيل الهاتف عبر WhatsApp قيد التجهيز. لن نفعّله قبل اعتماد قناة الإرسال واختبار تسجيل حساب مستقل.", "info");
-});
+$("auth-phone-choice").addEventListener("click", () => chooseAuthMethod("phone"));
 // Keep social sign-in blocked until the independent custom providers are
 // created and their no-linking behavior has passed the isolated test matrix.
 $("auth-google-choice").addEventListener("click", () => {
@@ -217,56 +213,48 @@ function normalizeIraqiPhone(value) {
   else if (digits.startsWith("7")) digits = "964" + digits;
   return /^9647\d{9}$/.test(digits) ? "+" + digits : null;
 }
-function resetOtpForm() {
-  otpSent = false; pendingPhone = null;
-  $("phone-field").classList.remove("hidden");
-  $("otp-field").classList.add("hidden");
-  $("phone").disabled = false; $("phone").value = ""; $("otp").value = "";
-  $("submit-auth").textContent = "إرسال رمز واتساب";
-  $("resend-otp").classList.add("hidden");
-}
 $("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = $("submit-auth"); button.disabled = true; showMessage("");
+  const button = $("submit-auth");
+  button.disabled = true;
+  showMessage("");
   try {
-    if (!otpSent) {
-      const phone = normalizeIraqiPhone($("phone").value);
-      if (!phone) throw new Error("أدخل رقم هاتف عراقي صحيحاً مثل 07XXXXXXXXX.");
-      const { error } = await supabase.auth.signInWithOtp({ phone, options: { channel: "sms", shouldCreateUser: true } });
-      if (error) throw error;
-      pendingPhone = phone; otpSent = true;
-      $("phone").value = phone; $("phone").disabled = true;
-      $("phone-field").classList.add("hidden"); $("otp-field").classList.remove("hidden");
-      $("resend-otp").classList.remove("hidden");
-      button.textContent = "تأكيد الرمز والدخول"; $("otp").focus();
-      showMessage("أرسلنا رمز التحقق عبر WhatsApp. أدخله لإكمال الدخول.", "success");
-    } else {
-      const token = $("otp").value.trim();
-      if (!/^\d{6}$/.test(token)) throw new Error("أدخل رمز التحقق المكوّن من 6 أرقام.");
-      const { data, error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
-      if (error) throw error;
-      if (!data.session || !data.user) throw new Error("لم تُنشأ جلسة دخول. أعد المحاولة.");
-      await showHome(data.user);
+    const phone = normalizeIraqiPhone($("phone").value);
+    if (!phone) throw new Error("أدخل رقم هاتف عراقي صحيحاً مثل 07XXXXXXXXX.");
+
+    // Anonymous Auth creates a device-bound session. The phone is stored as
+    // unverified user metadata and copied to profiles by handle_new_user().
+    // It is NOT an authentication factor and cannot recover the account.
+    const { data, error } = await supabase.auth.signInAnonymously({
+      options: { data: { phone } }
+    });
+    if (error) {
+      if (/anonymous|disabled/i.test(error.message || "")) {
+        throw new Error("التسجيل برقم الهاتف يحتاج تفعيل تسجيل الحسابات المجهولة في إعدادات المصادقة. لم نرسل أي رمز ولم ننشئ جلسة.");
+      }
+      if (/duplicate|unique|profiles_phone/i.test(error.message || "")) {
+        throw new Error("تعذّر استخدام هذا الرقم لإنشاء حساب جديد. قد يكون مسجلاً مسبقاً.");
+      }
+      throw error;
     }
+    if (!data.session || !data.user) throw new Error("لم تُنشأ جلسة الحساب. حاول مرة أخرى.");
+    await showHome(data.user, "تم إنشاء حسابك. هذا الحساب مرتبط بهذا الجهاز فقط؛ رقم الهاتف غير موثق ولا يمكن استخدامه لاستعادة الحساب من جهاز آخر.");
   } catch (error) {
-    showMessage(error.message || "تعذّر إكمال الدخول. حاول مرة أخرى.", "error");
-  } finally { button.disabled = false; }
+    showMessage(error.message || "تعذّر إنشاء الحساب. حاول مرة أخرى.", "error");
+  } finally {
+    button.disabled = false;
+  }
 });
-$("resend-otp").addEventListener("click", async () => {
-  if (!pendingPhone) return;
-  const button = $("resend-otp"); button.disabled = true;
-  try {
-    const { error } = await supabase.auth.signInWithOtp({ phone: pendingPhone, options: { channel: "sms", shouldCreateUser: true } });
-    if (error) throw error;
-    showMessage("تم طلب رمز جديد عبر WhatsApp.", "success");
-  } catch (error) { showMessage(error.message || "تعذّر إعادة إرسال الرمز.", "error"); }
-  finally { button.disabled = false; }
+$("change-phone").addEventListener("click", () => {
+  $("phone").value = "";
+  $("phone").disabled = false;
+  $("phone").focus();
+  showMessage("");
 });
-$("change-phone").addEventListener("click", resetOtpForm);
 $("signout").addEventListener("click", async () => {
+  if (!confirm("تسجيل الخروج سيُنهي الجلسة المرتبطة بهذا الجهاز. لا يمكن استعادة هذا الحساب برقم الهاتف وحده. هل تريد المتابعة؟")) return;
   const { error } = await supabase.auth.signOut();
   if (error) { showMessage(error.message, "error"); return; }
-  resetOtpForm();
   showAuthChooser();
   showAuth();
 });
