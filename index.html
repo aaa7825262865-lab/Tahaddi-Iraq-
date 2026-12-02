@@ -28,7 +28,7 @@
         <p class="muted" id="auth-description">اختر طريقة التسجيل أو الدخول التي تناسبك.</p>
         <div id="auth-choices" class="auth-choices">
           <button id="auth-email-choice" class="auth-choice" type="button"><span class="auth-choice-icon">✉</span><span><strong>البريد الإلكتروني</strong><small>الدخول أو إنشاء حساب بالبريد وكلمة المرور</small></span></button>
-          <button id="auth-phone-choice" class="auth-choice" type="button"><span class="auth-choice-icon">☎</span><span><strong>رقم الهاتف</strong><small>قيد التجهيز — لن يُفعّل قبل اكتمال اختبار WhatsApp</small></span></button>
+          <button id="auth-phone-choice" class="auth-choice" type="button"><span class="auth-choice-icon">☎</span><span><strong>رقم الهاتف</strong><small>تسجيل دون رمز تحقق — الحساب مرتبط بالجهاز</small></span></button>
           <button id="auth-google-choice" class="auth-choice" type="button"><span class="auth-choice-icon">G</span><span><strong>Google</strong><small>المتابعة باستخدام حساب Google</small></span></button>
           <button id="auth-facebook-choice" class="auth-choice" type="button"><span class="auth-choice-icon">f</span><span><strong>Facebook</strong><small>المتابعة باستخدام حساب Facebook</small></span></button>
         </div>
@@ -53,13 +53,13 @@
         <div id="phone-auth-panel" class="hidden">
           <form id="auth-form" novalidate>
             <label id="phone-field" class="field"><span>رقم الهاتف العراقي</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX"></label>
-            <label id="otp-field" class="field hidden"><span>رمز التحقق</span><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="أدخل الرمز المكوّن من 6 أرقام"></label>
-            <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز واتساب</button>
+            
+            <button id="submit-auth" class="primary-btn" type="submit">إنشاء حساب برقم الهاتف</button>
           </form>
-          <div class="auth-actions"><button id="resend-otp" class="text-btn hidden" type="button">إعادة إرسال الرمز</button><button id="change-phone" class="text-btn" type="button">تغيير الرقم</button></div>
+          <div class="auth-actions"><button id="change-phone" class="text-btn" type="button">مسح الرقم</button></div>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
-        <p class="small-note">اختر طريقة واحدة للدخول. احتفظ ببيانات الدخول الخاصة بك ولا تشارك رمز التحقق مع أي شخص.</p>
+        <p class="small-note">اختر طريقة واحدة للدخول. رقم الهاتف وحده لا يثبت ملكيته. الحساب مرتبط بهذا الجهاز؛ فقدان الجلسة يعني عدم إمكانية استعادته بالرقم وحده. تحقق واتساب إلزامي عند طلب السحب.</p>
       </section>
 
       <section id="home-view" class="hidden">
