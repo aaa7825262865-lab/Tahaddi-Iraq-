@@ -100,7 +100,9 @@ function chooseAuthMethod(method) {
   showMessage("");
 }
 $("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
-$("auth-phone-choice").addEventListener("click", () => { chooseAuthMethod("phone"); resetOtpForm(); });
+$("auth-phone-choice").addEventListener("click", () => {
+  showMessage("تسجيل الهاتف عبر WhatsApp قيد التجهيز. لن نفعّله قبل اعتماد قناة الإرسال واختبار تسجيل حساب مستقل.", "info");
+});
 // Keep social sign-in blocked until the independent custom providers are
 // created and their no-linking behavior has passed the isolated test matrix.
 $("auth-google-choice").addEventListener("click", () => {
