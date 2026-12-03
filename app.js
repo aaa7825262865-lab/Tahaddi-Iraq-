@@ -166,14 +166,20 @@ function chooseAuthMethod(method) {
 }
 $("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
 $("auth-phone-choice").addEventListener("click", () => chooseAuthMethod("phone"));
-// Keep social sign-in blocked until the independent custom providers are
-// created and their no-linking behavior has passed the isolated test matrix.
-$("auth-google-choice").addEventListener("click", () => {
-  showMessage("تسجيل Google قيد التجهيز. لن نفعّله قبل ضمان استقلال الحساب عن بقية طرق التسجيل.", "info");
-});
-$("auth-facebook-choice").addEventListener("click", () => {
-  showMessage("تسجيل Facebook قيد التجهيز. لن نفعّله قبل ضمان استقلال الحساب عن بقية طرق التسجيل.", "info");
-});
+async function startSocialLogin(provider) {
+  showMessage("");
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin }
+    });
+    if (error) throw error;
+  } catch (error) {
+    showMessage(error.message || "تعذّر بدء تسجيل الدخول الاجتماعي. تحقق من إعداد المزود في Supabase.", "error");
+  }
+}
+$("auth-google-choice").addEventListener("click", () => startSocialLogin("google"));
+$("auth-facebook-choice").addEventListener("click", () => startSocialLogin("facebook"));
 $("auth-back").addEventListener("click", showAuthChooser);
 $("email-mode-login").addEventListener("click", () => {
   authMode = "login";
