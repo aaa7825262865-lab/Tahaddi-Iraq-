@@ -31,3 +31,13 @@
 - Live OTP delivery and verification have not yet been tested.
 - The GitHub Actions checks are the required next gate. A successful static check is not a live SMS delivery test.
 - Do not merge the Draft PR or deploy to production until provider setup, isolated OTP tests, account-upgrade tests, and the remaining release checks are complete.
+
+## Google and Facebook OAuth setup
+
+- The app's Google and Facebook buttons call Supabase Auth `signInWithOAuth` and return to the app origin.
+- In Supabase Authentication → Sign In / Providers, enable Google and Facebook only after the provider apps are created.
+- Create a Google OAuth web client and a Meta/Facebook Login app. Add the Supabase project's Auth callback URL to each provider's allowed redirect/callback URLs, and configure the app origin in Supabase's URL Configuration allow-list.
+- Store provider client IDs and secrets in Supabase Auth provider settings only; never put client secrets in `app.js` or the browser.
+- The exact redirect/callback URL must be copied from the Supabase provider settings for this project. Do not guess or hardcode a callback URL.
+- Email/password, phone OTP, Google and Facebook sign-ins create/use separate Auth identities. There is no automatic wallet or account linking.
+- Test each provider with an isolated account and verify the resulting profile and wallet are newly provisioned. Do not test with a production player's account.
