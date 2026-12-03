@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "تحدّي العراق",
+    "slug": "tahaddi-iraq",
+    "scheme": "tahaddiiraq",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "iq.tahaddi.iraq",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#101b2d"
+      }
+    },
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}
