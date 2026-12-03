@@ -33,12 +33,13 @@ jobs:
           for (const id of requiredHtmlIds) {
             if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
           }
-          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInAnonymously({', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount <= 0', 'function verificationPhone()']) {
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInWithOtp({', 'verifyOtp({', 'updateUser({ phone })', 'phone_change', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount <= 0', 'function verificationPhone()']) {
             if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
           }
           if (!html.includes('تحقق واتساب إلزامي عند طلب السحب')) throw new Error('Withdrawal WhatsApp verification notice is missing');
-          if (!app.includes('options: { data: { phone } }')) throw new Error('Phone-only signup must attach the submitted phone as unverified metadata');
-          if (/signInWithOtp|verifyOtp/.test(app)) throw new Error('Signup must not request OTP');
+          if (!html.includes('id="phone-otp"') || !html.includes('id="verify-phone-otp"')) throw new Error('Phone OTP verification controls are missing');
+          if (!app.includes('type: pendingPhoneAuthType')) throw new Error('Phone OTP verification type is not connected');
+          if (!app.includes('options: { shouldCreateUser: true }')) throw new Error('Phone OTP signup must permit new user creation');
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
             throw new Error('Friday challenge must not be present');
           }
