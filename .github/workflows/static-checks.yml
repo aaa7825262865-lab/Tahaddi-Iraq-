@@ -45,7 +45,11 @@ jobs:
           if (/provider:\\s*["'](google|facebook)["']/.test(app)) {
             throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
           }
-          console.log('Static challenge and authentication checks passed.');
+          if (!html.includes('id="music-toggle"')) throw new Error('Ambient music toggle is missing');
+          if (!app.includes('function toggleAmbientMusic()') || !app.includes('AudioContextClass')) throw new Error('Original ambient music engine is missing');
+          if (!app.includes('musicToggle?.addEventListener("click", toggleAmbientMusic)')) throw new Error('Music control is not connected');
+          if (!app.includes('signInWithPassword({ email, password })') || !app.includes('auth.signUp({')) throw new Error('Email login and signup must remain connected');
+          console.log('Static challenge, authentication, and music checks passed.');
           NODE
       - name: Check withdrawal and WhatsApp OTP server safeguards
         run: |
