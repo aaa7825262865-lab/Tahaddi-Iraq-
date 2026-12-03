@@ -72,7 +72,13 @@ jobs:
           if (!otp.includes('https://api.dwilio.com/api/sms') || !otp.includes('https://api.dwilio.com/api/verify')) throw new Error('Expected WhatsApp OTP provider endpoints are missing');
           if (!otp.includes('AbortController') || !otp.includes('10000')) throw new Error('Provider request timeout is missing');
           if (!otp.includes('result?.verified !== true')) throw new Error('Provider verification result must be checked');
-          if (!otp.includes('^9647\\\\d{9}$')) throw new Error('Iraqi phone format validation is missing');
+          if (!otp.includes('^9647\\d{9}
+          console.log('Withdrawal and WhatsApp OTP server safeguards passed.');
+          NODE
+      - name: Check daily round question mapping
+        run: node tests/daily-round-mapping.test.mjs
+)) throw new Error('Iraqi phone format validation is missing');
+          if (!otp.includes('replace(/[\\s()+-]/g')) throw new Error('Phone normalization must strip whitespace and formatting characters');
           console.log('Withdrawal and WhatsApp OTP server safeguards passed.');
           NODE
       - name: Check daily round question mapping
