@@ -2,6 +2,7 @@
   "expo": {
     "name": "تحدّي العراق",
     "slug": "tahaddi-iraq",
+    "owner": "tahaddi-iraq",
     "scheme": "tahaddiiraq",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,6 +17,11 @@
     },
     "plugins": [
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "57611caf-c9e5-4c7e-86fe-12e50316b45f"
+      }
+    }
   }
 }
