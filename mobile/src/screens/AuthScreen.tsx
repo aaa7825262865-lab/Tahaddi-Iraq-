@@ -52,9 +52,16 @@ export default function AuthScreen() {
   async function verifyOtp() {
     await run(async () => {
       const normalized = normalizeIraqiPhone(phone);
+      if (!/^\\d{6}$/.test(otp.trim())) throw new Error('أدخل رمز التحقق المكوّن من 6 أرقام.');
       const { error: authError } = await supabase.auth.verifyOtp({ phone: normalized, token: otp.trim(), type: 'sms' });
       if (authError) throw authError;
     });
+  }
+
+  async function resendOtp() {
+    setOtp('');
+    setOtpSent(false);
+    await sendOtp();
   }
 
   return (
@@ -73,7 +80,7 @@ export default function AuthScreen() {
           {mode === 'phone' ? <>
             <Text style={styles.label}>رقم الهاتف العراقي</Text>
             <View style={styles.phoneRow}><Text style={styles.prefix}>+964</Text><TextInput value={phone} onChangeText={setPhone} placeholder="7XXXXXXXXX" placeholderTextColor="#8091a8" keyboardType="phone-pad" style={styles.phoneInput} editable={!otpSent} /></View>
-            {otpSent && <><Text style={styles.label}>رمز التحقق</Text><TextInput value={otp} onChangeText={setOtp} placeholder="أدخل الرمز" placeholderTextColor="#8091a8" keyboardType="number-pad" style={styles.input} /></>}
+            {otpSent && <><Text style={styles.label}>رمز التحقق المكوّن من 6 أرقام</Text><TextInput value={otp} onChangeText={setOtp} placeholder="000000" placeholderTextColor="#8091a8" keyboardType="number-pad" maxLength={6} style={styles.input} /><Pressable disabled={busy} onPress={resendOtp}><Text style={styles.link}>إعادة إرسال الرمز</Text></Pressable><Pressable disabled={busy} onPress={() => { setOtpSent(false); setOtp(''); report(''); }}><Text style={styles.link}>تغيير رقم الهاتف</Text></Pressable></>}
             <Pressable disabled={busy} onPress={otpSent ? verifyOtp : sendOtp} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{otpSent ? 'تأكيد الرمز' : 'إرسال رمز التحقق'}</Text>}</Pressable>
             <Pressable onPress={() => { setMode('login'); setOtpSent(false); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
           </> : <>
