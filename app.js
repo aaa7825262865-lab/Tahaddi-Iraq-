@@ -86,6 +86,7 @@ function showAuth() {
 }
 async function showHome(user, notice = "") {
   currentUser = user;
+  $("upgrade-phone-auth")?.classList.toggle("hidden", !user.is_anonymous);
   authView.classList.add("hidden");
   homeView.classList.remove("hidden");
   const accountMessage = $("account-message");
@@ -160,7 +161,7 @@ function chooseAuthMethod(method) {
   $("auth-title").textContent = method === "email" ? "البريد الإلكتروني" : "رقم الهاتف";
   $("auth-description").textContent = method === "email"
     ? "استخدم بريدك الإلكتروني وكلمة المرور."
-    : "أدخل رقم هاتفك لإنشاء حساب مرتبط بهذا الجهاز، دون رمز تحقق.";
+    : "أدخل رقم هاتفك، وسنرسل رمزاً لمرة واحدة لتسجيل الدخول أو إنشاء الحساب.";
   showMessage("");
 }
 $("auth-email-choice").addEventListener("click", () => chooseAuthMethod("email"));
@@ -274,43 +275,87 @@ function normalizeIraqiPhone(value) {
   else if (digits.startsWith("7")) digits = "964" + digits;
   return /^9647\d{9}$/.test(digits) ? "+" + digits : null;
 }
+let pendingPhoneAuthType = "sms";
+let pendingPhoneAuthNumber = null;
+async function requestPhoneOtp() {
+  const phone = normalizeIraqiPhone($("phone").value);
+  if (!phone) throw new Error("أدخل رقم هاتف عراقي صحيحاً مثل 07XXXXXXXXX.");
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const activeUser = sessionData.session?.user;
+  if (activeUser?.is_anonymous) {
+    const { error } = await supabase.auth.updateUser({ phone });
+    if (error) throw error;
+    pendingPhoneAuthType = "phone_change";
+  } else {
+    const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+    if (error) throw error;
+    pendingPhoneAuthType = "sms";
+  }
+  pendingPhoneAuthNumber = phone;
+  $("phone-otp-panel").classList.remove("hidden");
+  $("phone-otp").value = "";
+  $("phone-otp").focus();
+  showMessage("إذا كان الرقم صالحاً، فسيصلك رمز تحقق. أدخل الرمز لإكمال الدخول أو إنشاء الحساب.", "success");
+}
 $("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("submit-auth");
   button.disabled = true;
   showMessage("");
+  try { await requestPhoneOtp(); }
+  catch (error) { showMessage(error.message || "تعذّر إرسال رمز التحقق.", "error"); }
+  finally { button.disabled = false; }
+});
+$("verify-phone-otp").addEventListener("click", async () => {
+  const button = $("verify-phone-otp");
+  const token = $("phone-otp").value.trim();
+  if (!pendingPhoneAuthNumber) { showMessage("أرسل رمز التحقق أولاً.", "error"); return; }
+  if (!/^\\d{6}$/.test(token)) { showMessage("أدخل رمز التحقق المكوّن من 6 أرقام.", "error"); return; }
+  button.disabled = true;
   try {
-    const phone = normalizeIraqiPhone($("phone").value);
-    if (!phone) throw new Error("أدخل رقم هاتف عراقي صحيحاً مثل 07XXXXXXXXX.");
-
-    // Anonymous Auth creates a device-bound session. The phone is stored as
-    // unverified user metadata and copied to profiles by handle_new_user().
-    // It is NOT an authentication factor and cannot recover the account.
-    const { data, error } = await supabase.auth.signInAnonymously({
-      options: { data: { phone } }
-    });
-    if (error) {
-      if (/anonymous|disabled/i.test(error.message || "")) {
-        throw new Error("التسجيل برقم الهاتف يحتاج تفعيل تسجيل الحسابات المجهولة في إعدادات المصادقة. لم نرسل أي رمز ولم ننشئ جلسة.");
-      }
-      if (/duplicate|unique|profiles_phone/i.test(error.message || "")) {
-        throw new Error("تعذّر استخدام هذا الرقم لإنشاء حساب جديد. قد يكون مسجلاً مسبقاً.");
-      }
-      throw error;
+    const { data, error } = await supabase.auth.verifyOtp({ phone: pendingPhoneAuthNumber, token, type: pendingPhoneAuthType });
+    if (error) throw error;
+    if (!data.session || !data.user) throw new Error("لم تكتمل جلسة الدخول. أعد المحاولة.");
+    $("phone-otp-panel").classList.add("hidden");
+    $("auth-form").reset();
+    pendingPhoneAuthNumber = null;
+    await showHome(data.user, "تم توثيق رقم الهاتف وتسجيل الدخول بنجاح.");
+  } catch (error) { showMessage(error.message || "رمز التحقق غير صحيح أو منتهي الصلاحية.", "error"); }
+  finally { button.disabled = false; }
+});
+$("resend-phone-otp").addEventListener("click", async () => {
+  const button = $("resend-phone-otp");
+  button.disabled = true;
+  try {
+    if (!pendingPhoneAuthNumber) throw new Error("أدخل رقم الهاتف أولاً.");
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData.session?.user?.is_anonymous) {
+      const { error } = await supabase.auth.updateUser({ phone: pendingPhoneAuthNumber });
+      if (error) throw error;
+      pendingPhoneAuthType = "phone_change";
+    } else {
+      const { error } = await supabase.auth.signInWithOtp({ phone: pendingPhoneAuthNumber, options: { shouldCreateUser: true } });
+      if (error) throw error;
+      pendingPhoneAuthType = "sms";
     }
-    if (!data.session || !data.user) throw new Error("لم تُنشأ جلسة الحساب. حاول مرة أخرى.");
-    await showHome(data.user, "تم إنشاء حسابك. هذا الحساب مرتبط بهذا الجهاز فقط؛ رقم الهاتف غير موثق ولا يمكن استخدامه لاستعادة الحساب من جهاز آخر.");
-  } catch (error) {
-    showMessage(error.message || "تعذّر إنشاء الحساب. حاول مرة أخرى.", "error");
-  } finally {
-    button.disabled = false;
-  }
+    showMessage("أعدنا إرسال رمز التحقق إذا كان الرقم صالحاً.", "success");
+  } catch (error) { showMessage(error.message || "تعذرت إعادة إرسال الرمز.", "error"); }
+  finally { button.disabled = false; }
 });
 $("change-phone").addEventListener("click", () => {
   $("phone").value = "";
   $("phone").disabled = false;
   $("phone").focus();
   showMessage("");
+});
+$("upgrade-phone-auth")?.addEventListener("click", () => {
+  authView.classList.remove("hidden");
+  homeView.classList.add("hidden");
+  showAuthChooser();
+  chooseAuthMethod("phone");
+  $("phone").value = normalizeIraqiPhone(currentUser?.user_metadata?.phone || "") || "";
+  showMessage("سنحوّل حسابك الحالي إلى دخول برقم الهاتف بعد التحقق، مع الاحتفاظ بمعرّف الحساب ورصيدك وسجلك.", "info");
 });
 $("signout").addEventListener("click", async () => {
   if (!confirm("تسجيل الخروج سيُنهي الجلسة المرتبطة بهذا الجهاز. لا يمكن استعادة هذا الحساب برقم الهاتف وحده. هل تريد المتابعة؟")) return;
