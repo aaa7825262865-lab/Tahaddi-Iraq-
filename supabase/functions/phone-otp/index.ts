@@ -14,11 +14,11 @@ function reply(data: Record<string, unknown>, status = 200) {
 }
 
 function normalizeIraqiPhone(value: string): string | null {
-  let phone = value.replace(/[\\s()+-]/g, "");
+  let phone = value.replace(/[\s()+-]/g, "");
   if (phone.startsWith("00964")) phone = phone.slice(2);
   if (phone.startsWith("07")) phone = "964" + phone.slice(1);
   else if (phone.startsWith("7")) phone = "964" + phone;
-  return /^9647\\d{9}$/.test(phone) ? phone : null;
+  return /^9647\d{9}$/.test(phone) ? phone : null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    const token = authHeader?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return reply({ error: "unauthorized" }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
       // Current provider integration delivers the code through WhatsApp.
       payload.channel = "whatsapp";
     } else {
-      if (typeof body.code !== "string" || !/^\\d{6}$/.test(body.code)) {
+      if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) {
         return reply({ error: "invalid_code_format" }, 400);
       }
       payload.code = body.code;
