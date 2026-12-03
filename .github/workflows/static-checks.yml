@@ -43,8 +43,8 @@ jobs:
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
             throw new Error('Friday challenge must not be present');
           }
-          if (/provider:\\s*["'](google|facebook)["']/.test(app)) {
-            throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
+          if (!app.includes('startSocialLogin("google")') || !app.includes('startSocialLogin("facebook")') || !app.includes('signInWithOAuth({')) {
+            throw new Error('Google and Facebook OAuth buttons must be connected to Supabase Auth');
           }
           if (!html.includes('id="music-toggle"')) throw new Error('Ambient music toggle is missing');
           if (!app.includes('function toggleAmbientMusic()') || !app.includes('AudioContextClass')) throw new Error('Original ambient music engine is missing');
