@@ -52,7 +52,7 @@ export default function AuthScreen() {
   async function verifyOtp() {
     await run(async () => {
       const normalized = normalizeIraqiPhone(phone);
-      if (!/^\\d{6}$/.test(otp.trim())) throw new Error('أدخل رمز التحقق المكوّن من 6 أرقام.');
+      if (!/^\d{6}$/.test(otp.trim())) throw new Error('أدخل رمز التحقق المكوّن من 6 أرقام.');
       const { error: authError } = await supabase.auth.verifyOtp({ phone: normalized, token: otp.trim(), type: 'sms' });
       if (authError) throw authError;
     });
