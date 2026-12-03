@@ -55,12 +55,17 @@
           <form id="auth-form" novalidate>
             <label id="phone-field" class="field"><span>رقم الهاتف العراقي</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX"></label>
             
-            <button id="submit-auth" class="primary-btn" type="submit">إنشاء حساب برقم الهاتف</button>
+            <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز التحقق</button>
           </form>
-          <div class="auth-actions"><button id="change-phone" class="text-btn" type="button">مسح الرقم</button></div>
+          <div id="phone-otp-panel" class="hidden">
+            <label class="field"><span>رمز التحقق المرسل إلى هاتفك</span><input id="phone-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••"></label>
+            <button id="verify-phone-otp" class="primary-btn" type="button">تأكيد الرمز والدخول</button>
+            <button id="resend-phone-otp" class="text-btn" type="button">إعادة إرسال الرمز</button>
+          </div>
+          <div class="auth-actions"><button id="change-phone" class="text-btn" type="button">تغيير الرقم</button></div>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
-        <p class="small-note">اختر طريقة واحدة للدخول. رقم الهاتف وحده لا يثبت ملكيته. الحساب مرتبط بهذا الجهاز؛ فقدان الجلسة يعني عدم إمكانية استعادته بالرقم وحده. تحقق واتساب إلزامي عند طلب السحب.</p>
+        <p class="small-note">اختر طريقة الدخول. تسجيل الهاتف يتطلب رمز تحقق لمرة واحدة. تحقق واتساب منفصل وإلزامي عند طلب السحب.</p>
       </section>
 
       <section id="home-view" class="hidden">
@@ -68,7 +73,7 @@
           <div>
             <div class="eyebrow">لوحة اللاعب</div>
             <h1>مرحباً <span id="player-name">لاعبنا</span></h1>
-            <p class="muted">حسابك متصل بنجاح.</p>
+            <p class="muted">حسابك متصل بنجاح.</p>\n            <button id="upgrade-phone-auth" class="text-btn hidden" type="button">تفعيل الدخول برقم الهاتف</button>
           </div>
           <div class="avatar">ت</div>
         </div>
