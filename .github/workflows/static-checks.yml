@@ -42,30 +42,38 @@ jobs:
           if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
             throw new Error('Friday challenge must not be present');
           }
-          if (/provider:\s*["'](google|facebook)["']/.test(app)) {
+          if (/provider:\\s*["'](google|facebook)["']/.test(app)) {
             throw new Error('Built-in social providers must remain disabled until independent-account tests pass');
           }
           console.log('Static challenge and authentication checks passed.');
           NODE
-      - name: Check withdrawal server safeguards
+      - name: Check withdrawal and WhatsApp OTP server safeguards
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const app = fs.readFileSync('app.js', 'utf8');
           const html = fs.readFileSync('index.html', 'utf8');
-          const server = fs.readFileSync('supabase/functions/request-withdrawal/index.ts', 'utf8');
-          if (!server.includes('amount <= 0')) throw new Error('Server must reject zero and negative withdrawal amounts');
-          if (/25000|25,000/.test(app + html + server)) throw new Error('A withdrawal minimum must not be enforced or displayed');
-          if (!server.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
-          if (!server.includes('withdrawal_only_for_competition_winners')) throw new Error('Winner-only withdrawal rejection must be handled');
+          const withdrawal = fs.readFileSync('supabase/functions/request-withdrawal/index.ts', 'utf8');
+          const otp = fs.readFileSync('supabase/functions/phone-otp/index.ts', 'utf8');
+          if (!withdrawal.includes('amount <= 0')) throw new Error('Server must reject zero and negative withdrawal amounts');
+          if (/25000|25,000/.test(app + html + withdrawal)) throw new Error('A withdrawal minimum must not be enforced or displayed');
+          if (!withdrawal.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
+          if (!withdrawal.includes('withdrawal_only_for_competition_winners')) throw new Error('Winner-only withdrawal rejection must be handled');
           if (!app.includes('السحب متاح للفائزين الذين أُضيفت جائزتهم إلى رصيد الجوائز فقط.')) throw new Error('Winner-only withdrawal message is missing');
           if (!html.includes('السحب متاح للفائزين فقط')) throw new Error('Winner-only withdrawal notice is missing');
-          if (!server.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
+          if (!withdrawal.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
           if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
           if (!app.includes('functions.invoke("request-withdrawal"')) throw new Error('Withdrawal endpoint is not connected');
           if (!html.includes('id="whatsapp-phone-input"')) throw new Error('Manual WhatsApp number field is missing');
-          if (!/^[0-9]{6}$/.test('123456') || /^[0-9]{6}$/.test('12x456')) throw new Error('Six-digit OTP validation regression');
-          console.log('Withdrawal source and client integration checks passed.');
+          if (!otp.includes('authClient.auth.getUser(token)')) throw new Error('OTP endpoint must authenticate the current user session');
+          if (!otp.includes('consume_phone_otp_send')) throw new Error('OTP send rate limit RPC is missing');
+          if (!otp.includes('confirm_verified_phone')) throw new Error('Verified phone must be saved through the protected RPC');
+          if (!otp.includes('phone_already_verified_by_another_account')) throw new Error('OTP endpoint must reject a phone owned by another account');
+          if (!otp.includes('https://api.dwilio.com/api/sms') || !otp.includes('https://api.dwilio.com/api/verify')) throw new Error('Expected WhatsApp OTP provider endpoints are missing');
+          if (!otp.includes('AbortController') || !otp.includes('10000')) throw new Error('Provider request timeout is missing');
+          if (!otp.includes('result?.verified !== true')) throw new Error('Provider verification result must be checked');
+          if (!otp.includes('^9647\\\\d{9}$')) throw new Error('Iraqi phone format validation is missing');
+          console.log('Withdrawal and WhatsApp OTP server safeguards passed.');
           NODE
       - name: Check daily round question mapping
         run: node tests/daily-round-mapping.test.mjs
