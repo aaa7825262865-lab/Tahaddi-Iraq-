@@ -13,6 +13,68 @@ let currentUser = null;
 
 $("year").textContent = new Date().getFullYear();
 
+const musicToggle = $("music-toggle");
+let musicContext = null;
+let musicNodes = [];
+let musicEnabled = false;
+
+function stopAmbientMusic() {
+  musicEnabled = false;
+  for (const node of musicNodes) {
+    try { node.stop(); } catch {}
+    try { node.disconnect(); } catch {}
+  }
+  musicNodes = [];
+  if (musicToggle) {
+    musicToggle.setAttribute("aria-pressed", "false");
+    musicToggle.textContent = "♪ تشغيل الموسيقى";
+    musicToggle.setAttribute("aria-label", "تشغيل الموسيقى");
+  }
+}
+
+async function toggleAmbientMusic() {
+  if (musicEnabled) {
+    stopAmbientMusic();
+    return;
+  }
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    showMessage("المتصفح لا يدعم تشغيل الموسيقى.", "error");
+    return;
+  }
+  try {
+    musicContext ??= new AudioContextClass();
+    if (musicContext.state === "suspended") await musicContext.resume();
+    const master = musicContext.createGain();
+    master.gain.setValueAtTime(0.0001, musicContext.currentTime);
+    master.gain.exponentialRampToValueAtTime(0.018, musicContext.currentTime + 1.2);
+    master.connect(musicContext.destination);
+    const notes = [130.81, 164.81, 196.00, 261.63];
+    for (const frequency of notes) {
+      const oscillator = musicContext.createOscillator();
+      const voice = musicContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      voice.gain.value = frequency === 130.81 ? 0.42 : 0.16;
+      oscillator.connect(voice);
+      voice.connect(master);
+      oscillator.start();
+      musicNodes.push(oscillator, voice);
+    }
+    musicNodes.push(master);
+    musicEnabled = true;
+    musicToggle.setAttribute("aria-pressed", "true");
+    musicToggle.textContent = "♫ إيقاف الموسيقى";
+    musicToggle.setAttribute("aria-label", "إيقاف الموسيقى");
+  } catch (error) {
+    stopAmbientMusic();
+    showMessage("تعذّر تشغيل الموسيقى على هذا الجهاز.", "error");
+  }
+}
+musicToggle?.addEventListener("click", toggleAmbientMusic);
+window.addEventListener("pagehide", stopAmbientMusic);
+
+
 function showMessage(text, kind = "") {
   message.textContent = text;
   message.className = `message ${kind}`.trim();
