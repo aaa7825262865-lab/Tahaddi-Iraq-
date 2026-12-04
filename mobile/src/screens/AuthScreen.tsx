@@ -69,7 +69,7 @@ export default function AuthScreen() {
           <Text style={styles.title}>{mode === 'signup' ? 'أنشئ حسابك' : mode === 'login' ? 'تسجيل الدخول' : 'الدخول برقم الهاتف'}</Text>
           <View style={styles.tabs}>
             <Pressable onPress={() => { setMode('signup'); report(''); }} style={[styles.tab, mode === 'signup' && styles.activeTab]}><Text style={styles.tabText}>حساب جديد</Text></Pressable>
-            <Pressable onPress={() => { setMode('login'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
+            <Pressable onPress={() => { setMode('login'); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
           </View>
           {(mode === 'phoneSignup' || mode === 'phoneLogin') ? <>
             {mode === 'phoneSignup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
