@@ -78,7 +78,8 @@ export default function AuthScreen() {
             <Text style={styles.label}>كلمة المرور</Text>
             <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="8 أحرف على الأقل" placeholderTextColor="#8091a8" style={styles.input} />
             <Pressable disabled={busy} onPress={submitPhone} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{mode === 'phoneSignup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</Text>}</Pressable>
-            <Pressable onPress={() => { setMode('login'); report(''); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
+            <Pressable disabled={busy} onPress={() => { setMode(mode === 'phoneSignup' ? 'phoneLogin' : 'phoneSignup'); report(''); }}><Text style={styles.link}>{mode === 'phoneSignup' ? 'لديك حساب؟ تسجيل الدخول برقم الهاتف' : 'ليس لديك حساب؟ إنشاء حساب برقم الهاتف'}</Text></Pressable>
+            <Pressable disabled={busy} onPress={() => { setMode('login'); report(''); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
           </> : <>
             {mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>البريد الإلكتروني</Text><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="name@example.com" placeholderTextColor="#8091a8" style={styles.input} />
