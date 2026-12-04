@@ -11,7 +11,6 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -39,29 +38,25 @@ export default function AuthScreen() {
     });
   }
 
-  async function sendOtp() {
+  async function submitPhone() {
     await run(async () => {
       const normalized = normalizeIraqiPhone(phone);
-      if (!/^\+9647\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
-      const { error: authError } = await supabase.auth.signInWithOtp({ phone: normalized });
-      if (authError) throw authError;
-      setOtpSent(true); report('تم طلب رمز التحقق. إذا اكتمل إعداد واتساب فسيصلك خلال لحظات.');
+      if (!/^\\+9647\\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
+      if (password.length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      if (mode === 'signup') {
+        if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
+        const { data, error: authError } = await supabase.auth.signUp({
+          phone: normalized,
+          password,
+          options: { data: { display_name: name.trim() } },
+        });
+        if (authError) throw authError;
+        if (!data.session) throw new Error('تم إنشاء الطلب، لكن إعداد تأكيد الهاتف في Supabase ما زال يطلب التحقق. يجب تعطيل تأكيد الهاتف حتى يتم الدخول دون رسالة.');
+      } else {
+        const { error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
+        if (authError) throw authError;
+      }
     });
-  }
-
-  async function verifyOtp() {
-    await run(async () => {
-      const normalized = normalizeIraqiPhone(phone);
-      if (!/^\d{6}$/.test(otp.trim())) throw new Error('أدخل رمز التحقق المكوّن من 6 أرقام.');
-      const { error: authError } = await supabase.auth.verifyOtp({ phone: normalized, token: otp.trim(), type: 'sms' });
-      if (authError) throw authError;
-    });
-  }
-
-  async function resendOtp() {
-    setOtp('');
-    setOtpSent(false);
-    await sendOtp();
   }
 
   return (
@@ -78,11 +73,13 @@ export default function AuthScreen() {
             <Pressable onPress={() => { setMode('login'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
           </View>
           {mode === 'phone' ? <>
+            {mode === 'phone' && mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>رقم الهاتف العراقي</Text>
-            <View style={styles.phoneRow}><Text style={styles.prefix}>+964</Text><TextInput value={phone} onChangeText={setPhone} placeholder="7XXXXXXXXX" placeholderTextColor="#8091a8" keyboardType="phone-pad" style={styles.phoneInput} editable={!otpSent} /></View>
-            {otpSent && <><Text style={styles.label}>رمز التحقق المكوّن من 6 أرقام</Text><TextInput value={otp} onChangeText={setOtp} placeholder="000000" placeholderTextColor="#8091a8" keyboardType="number-pad" maxLength={6} style={styles.input} /><Pressable disabled={busy} onPress={resendOtp}><Text style={styles.link}>إعادة إرسال الرمز</Text></Pressable><Pressable disabled={busy} onPress={() => { setOtpSent(false); setOtp(''); report(''); }}><Text style={styles.link}>تغيير رقم الهاتف</Text></Pressable></>}
-            <Pressable disabled={busy} onPress={otpSent ? verifyOtp : sendOtp} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{otpSent ? 'تأكيد الرمز' : 'إرسال رمز التحقق'}</Text>}</Pressable>
-            <Pressable onPress={() => { setMode('login'); setOtpSent(false); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
+            <View style={styles.phoneRow}><Text style={styles.prefix}>+964</Text><TextInput value={phone} onChangeText={setPhone} placeholder="7XXXXXXXXX" placeholderTextColor="#8091a8" keyboardType="phone-pad" style={styles.phoneInput} editable={!busy} /></View>
+            <Text style={styles.label}>كلمة المرور</Text>
+            <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="8 أحرف على الأقل" placeholderTextColor="#8091a8" style={styles.input} />
+            <Pressable disabled={busy} onPress={submitPhone} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{mode === 'signup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</Text>}</Pressable>
+            <Pressable onPress={() => { setMode('login'); report(''); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
           </> : <>
             {mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>البريد الإلكتروني</Text><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="name@example.com" placeholderTextColor="#8091a8" style={styles.input} />
@@ -92,9 +89,9 @@ export default function AuthScreen() {
           <View style={styles.separator}><View style={styles.line}/><Text style={styles.separatorText}>أو تابع باستخدام</Text><View style={styles.line}/></View>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('google'))} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('facebook'))} style={styles.social}><Text style={styles.socialText}>f  المتابعة باستخدام Facebook</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => { setMode('phone'); setOtpSent(false); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف عبر واتساب</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => { setMode('phone'); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف وكلمة المرور</Text></Pressable>
           {!!message && <Text style={[styles.message, error && styles.error]}>{message}</Text>}
-          <Text style={styles.note}>التسجيل مجاني. لا تشارك رمز التحقق أو كلمة المرور مع أي شخص.</Text>
+          <Text style={styles.note}>التسجيل مجاني. لا تشارك كلمة المرور مع أي شخص.</Text>
         </View>
         <Text style={styles.footer}>تحدّي العراق © 2026</Text>
       </ScrollView>
