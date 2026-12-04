@@ -11,7 +11,6 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -69,7 +68,7 @@ export default function AuthScreen() {
           <Text style={styles.kicker}>مرحباً بك</Text>
           <Text style={styles.title}>{mode === 'signup' ? 'أنشئ حسابك' : mode === 'login' ? 'تسجيل الدخول' : 'الدخول برقم الهاتف'}</Text>
           <View style={styles.tabs}>
-            <Pressable onPress={() => { setMode('signup'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'signup' && styles.activeTab]}><Text style={styles.tabText}>حساب جديد</Text></Pressable>
+            <Pressable onPress={() => { setMode('signup'); report(''); }} style={[styles.tab, mode === 'signup' && styles.activeTab]}><Text style={styles.tabText}>حساب جديد</Text></Pressable>
             <Pressable onPress={() => { setMode('login'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
           </View>
           {(mode === 'phoneSignup' || mode === 'phoneLogin') ? <>
