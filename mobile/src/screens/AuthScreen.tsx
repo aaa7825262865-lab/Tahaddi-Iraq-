@@ -16,6 +16,12 @@ export default function AuthScreen() {
   const [error, setError] = useState(false);
 
   function report(text: string, isError = false) { setMessage(text); setError(isError); }
+  function validateSignupPassword(value: string) {
+    if (value.length < 8) throw new Error('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.');
+    if (!/[a-z]/.test(value)) throw new Error('أضف حرفاً إنجليزياً صغيراً واحداً على الأقل (a-z).');
+    if (!/[A-Z]/.test(value)) throw new Error('أضف حرفاً إنجليزياً كبيراً واحداً على الأقل (A-Z).');
+    if (!/[0-9]/.test(value)) throw new Error('أضف رقماً واحداً على الأقل (0-9).');
+  }
   async function run(action: () => Promise<void>) {
     setBusy(true); report('');
     try { await action(); } catch (e) { report(e instanceof Error ? e.message : 'حدث خطأ غير متوقع.', true); }
@@ -25,6 +31,7 @@ export default function AuthScreen() {
   async function submitEmail() {
     await run(async () => {
       if (!email.trim() || password.length < 8) throw new Error('أدخل البريد وكلمة مرور من 8 أحرف على الأقل.');
+      if (mode === 'signup') validateSignupPassword(password);
       if (mode === 'signup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() } } });
@@ -42,6 +49,7 @@ export default function AuthScreen() {
       const normalized = normalizeIraqiPhone(phone);
       if (!/^\+9647\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
       if (password.length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      if (mode === 'phoneSignup') validateSignupPassword(password);
       if (mode === 'phoneSignup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({
