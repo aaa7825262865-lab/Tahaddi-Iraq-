@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { supabase } from '../lib/supabase';
 import { normalizeIraqiPhone, signInWithProvider } from '../lib/auth';
 
-type Mode = 'signup' | 'login' | 'phone';
+type Mode = 'signup' | 'login' | 'phoneSignup' | 'phoneLogin';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<Mode>('signup');
@@ -43,7 +43,7 @@ export default function AuthScreen() {
       const normalized = normalizeIraqiPhone(phone);
       if (!/^\\+9647\\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
       if (password.length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
-      if (mode === 'signup') {
+      if (mode === 'phoneSignup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({
           phone: normalized,
@@ -72,13 +72,13 @@ export default function AuthScreen() {
             <Pressable onPress={() => { setMode('signup'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'signup' && styles.activeTab]}><Text style={styles.tabText}>حساب جديد</Text></Pressable>
             <Pressable onPress={() => { setMode('login'); setOtpSent(false); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
           </View>
-          {mode === 'phone' ? <>
-            {mode === 'phone' && mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
+          {(mode === 'phoneSignup' || mode === 'phoneLogin') ? <>
+            {mode === 'phoneSignup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>رقم الهاتف العراقي</Text>
             <View style={styles.phoneRow}><Text style={styles.prefix}>+964</Text><TextInput value={phone} onChangeText={setPhone} placeholder="7XXXXXXXXX" placeholderTextColor="#8091a8" keyboardType="phone-pad" style={styles.phoneInput} editable={!busy} /></View>
             <Text style={styles.label}>كلمة المرور</Text>
             <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="8 أحرف على الأقل" placeholderTextColor="#8091a8" style={styles.input} />
-            <Pressable disabled={busy} onPress={submitPhone} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{mode === 'signup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</Text>}</Pressable>
+            <Pressable disabled={busy} onPress={submitPhone} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{mode === 'phoneSignup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</Text>}</Pressable>
             <Pressable onPress={() => { setMode('login'); report(''); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
           </> : <>
             {mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
@@ -89,7 +89,7 @@ export default function AuthScreen() {
           <View style={styles.separator}><View style={styles.line}/><Text style={styles.separatorText}>أو تابع باستخدام</Text><View style={styles.line}/></View>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('google'))} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('facebook'))} style={styles.social}><Text style={styles.socialText}>f  المتابعة باستخدام Facebook</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => { setMode('phone'); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف وكلمة المرور</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => { setMode(mode === 'signup' ? 'phoneSignup' : 'phoneLogin'); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف وكلمة المرور</Text></Pressable>
           {!!message && <Text style={[styles.message, error && styles.error]}>{message}</Text>}
           <Text style={styles.note}>التسجيل مجاني. لا تشارك كلمة المرور مع أي شخص.</Text>
         </View>
