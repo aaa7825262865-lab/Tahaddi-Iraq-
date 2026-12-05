@@ -47,18 +47,14 @@ export default function AuthScreen() {
   async function submitPhone() {
     await run(async () => {
       const normalized = normalizeIraqiPhone(phone);
-      if (!/^\+9647\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
+      if (!/^\\+9647\\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
       if (password.length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
       if (mode === 'phoneSignup') validateSignupPassword(password);
       if (mode === 'phoneSignup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
-        const { data, error: authError } = await supabase.auth.signUp({
-          phone: normalized,
-          password,
-          options: { data: { display_name: name.trim() } },
-        });
+        const { data, error: authError } = await supabase.auth.signUp({ phone: normalized, password, options: { data: { display_name: name.trim() } } });
         if (authError) throw authError;
-        if (!data.session) throw new Error('تم إنشاء الطلب، لكن إعداد تأكيد الهاتف في Supabase ما زال يطلب التحقق. يجب تعطيل تأكيد الهاتف حتى يتم الدخول دون رسالة.');
+        if (!data.session) throw new Error('تم إنشاء الطلب، لكن تأكيد الهاتف ما زال مفعّلاً في Supabase. يلزم تعطيله للدخول دون رمز تحقق.');
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
         if (authError) throw authError;
@@ -74,7 +70,7 @@ export default function AuthScreen() {
         <Text style={styles.tagline}>المعرفة تبدأ بسؤال</Text>
         <View style={styles.card}>
           <Text style={styles.kicker}>مرحباً بك</Text>
-          <Text style={styles.title}>{mode === 'signup' ? 'أنشئ حسابك' : mode === 'login' ? 'تسجيل الدخول' : 'الدخول برقم الهاتف'}</Text>
+          <Text style={styles.title}>{mode === 'signup' ? 'أنشئ حسابك' : mode === 'login' ? 'تسجيل الدخول' : mode === 'phoneSignup' ? 'إنشاء حساب بالهاتف' : 'الدخول برقم الهاتف'}</Text>
           <View style={styles.tabs}>
             <Pressable onPress={() => { setMode('signup'); report(''); }} style={[styles.tab, mode === 'signup' && styles.activeTab]}><Text style={styles.tabText}>حساب جديد</Text></Pressable>
             <Pressable onPress={() => { setMode('login'); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
@@ -96,7 +92,6 @@ export default function AuthScreen() {
           </>}
           <View style={styles.separator}><View style={styles.line}/><Text style={styles.separatorText}>أو تابع باستخدام</Text><View style={styles.line}/></View>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('google'))} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('facebook'))} style={styles.social}><Text style={styles.socialText}>f  المتابعة باستخدام Facebook</Text></Pressable>
           <Pressable disabled={busy} onPress={() => { setMode(mode === 'signup' ? 'phoneSignup' : 'phoneLogin'); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف وكلمة المرور</Text></Pressable>
           {!!message && <Text style={[styles.message, error && styles.error]}>{message}</Text>}
           <Text style={styles.note}>التسجيل مجاني. لا تشارك كلمة المرور مع أي شخص.</Text>
