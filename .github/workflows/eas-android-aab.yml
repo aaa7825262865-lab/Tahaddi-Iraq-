@@ -5,36 +5,37 @@ on:
 
 jobs:
   build:
-    if: ${{ secrets.EXPO_TOKEN != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     defaults:
       run:
         working-directory: mobile
     steps:
+      - name: Check Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "EXPO_TOKEN is not configured. Add it in Repository Settings > Secrets and variables > Actions, then run this workflow again."
+            exit 0
+          fi
+
       - name: Check out mobile app
+        if: ${{ env.EXPO_TOKEN != '' }}
         uses: actions/checkout@v4
         with:
           ref: mobile-expo
 
       - name: Set up Node.js
+        if: ${{ env.EXPO_TOKEN != '' }}
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Install dependencies
+        if: ${{ env.EXPO_TOKEN != '' }}
         run: npm install
 
       - name: Build signed production AAB with EAS
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        if: ${{ env.EXPO_TOKEN != '' }}
         run: npx eas-cli build --platform android --profile production --non-interactive
-
-  token-required:
-    if: ${{ secrets.EXPO_TOKEN == '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Explain required secret
-        run: |
-          echo "Add EXPO_TOKEN under Repository Settings > Secrets and variables > Actions."
-          echo "Then run this workflow manually. Do not paste the token into chat or commit it."
