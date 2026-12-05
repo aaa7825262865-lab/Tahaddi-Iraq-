@@ -20,13 +20,39 @@ export async function signInWithProvider(provider: 'google' | 'facebook') {
   }
 
   const callbackUrl = new URL(result.url);
-  const authError = callbackUrl.searchParams.get('error_description') || callbackUrl.searchParams.get('error');
-  if (authError) throw new Error(authError);
-  const code = callbackUrl.searchParams.get('code');
-  if (!code) throw new Error('لم يصل رمز إكمال تسجيل الدخول.');
+  const queryParams = callbackUrl.searchParams;
+  const fragmentParams = new URLSearchParams(callbackUrl.hash.startsWith('#') ? callbackUrl.hash.slice(1) : callbackUrl.hash);
 
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) throw exchangeError;
+  const authError =
+    queryParams.get('error_description') ||
+    queryParams.get('error') ||
+    fragmentParams.get('error_description') ||
+    fragmentParams.get('error');
+  if (authError) throw new Error(authError);
+
+  // Supabase may return a PKCE authorization code in the query string,
+  // or an access/refresh-token pair in the URL fragment.
+  const code = queryParams.get('code') || fragmentParams.get('code');
+  if (code) {
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) throw exchangeError;
+    return;
+  }
+
+  const access_token = fragmentParams.get('access_token') || queryParams.get('access_token');
+  const refresh_token = fragmentParams.get('refresh_token') || queryParams.get('refresh_token');
+  if (access_token && refresh_token) {
+    const { error: sessionError } = await supabase.auth.setSession({ access_token, refresh_token });
+    if (sessionError) throw sessionError;
+    return;
+  }
+
+  const returnedKeys = [...new Set([...queryParams.keys(), ...fragmentParams.keys()])];
+  throw new Error(
+    returnedKeys.length
+      ? `عاد التطبيق من Google لكن لم تصل بيانات جلسة صالحة (المفاتيح المستلمة: ${returnedKeys.join(', ')}).`
+      : 'عاد التطبيق من Google دون رمز أو بيانات جلسة. تحقق من رابط العودة وإعدادات OAuth.'
+  );
 }
 
 export function normalizeIraqiPhone(value: string) {
