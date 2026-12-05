@@ -38,7 +38,7 @@ jobs:
         working-directory: mobile
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://xlrqnpsrprgxtgnbpmph.supabase.co
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj
         run: npx expo prebuild --platform android --non-interactive
 
       - name: Build release APK
