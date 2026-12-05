@@ -146,7 +146,11 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         } else if (answer === null) {
           setMessage('انتهى الوقت واحتُسب السؤال إجابة خاطئة.');
         } else {
-          setMessage(isCorrect ? 'إجابة صحيحة، أحسنت! 200 دينار رصيد احتساب عند إكمال الجولة اليومية.' : 'إجابة خاطئة.');
+          setMessage(isCorrect
+            ? (challengeType === 'daily'
+              ? 'إجابة صحيحة، أحسنت! تُضاف 200 دينار إلى رصيد الاحتساب عند إكمال الجولة.'
+              : 'إجابة صحيحة، أُضيف 200 دينار إلى رصيد احتساب الخميس.')
+            : 'إجابة خاطئة.');
         }
       }
     } catch (e) {
