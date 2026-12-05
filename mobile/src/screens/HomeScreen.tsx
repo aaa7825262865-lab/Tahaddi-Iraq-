@@ -70,10 +70,10 @@ export default function HomeScreen({ user }: { user: User }) {
       </>}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>السحب</Text>
-        <Text style={styles.muted}>السحب من رصيد الجوائز للفائزين المعتمدين فقط، والحد الأدنى للطلب 25,000 دينار.</Text>
+        <Text style={styles.muted}>السحب من رصيد الجوائز للفائزين المعتمدين فقط، دون حد أدنى ودون اشتراط توثيق رقم الهاتف.</Text>
         <Pressable onPress={() => setShowWithdrawal(true)} style={styles.challenge}>
           <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>د</Text></View>
-          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>طلب سحب الأرباح</Text><Text style={styles.challengeSub}>زين كاش أو ماستركارد</Text></View>
+          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>طلب سحب الأرباح</Text><Text style={styles.challengeSub}>زين كاش أو ماستركارد أو رصيد آسيا أو أثير</Text></View>
           <Text style={styles.chevron}>‹</Text>
         </Pressable>
       </View>
