@@ -12,13 +12,14 @@ Deno.serve(async(req:Request)=>{
   const {data:u,error:ae}=await auth.auth.getUser(h.slice(7)); if(ae||!u.user) return out({error:"unauthorized"},401);
   const b=await req.json();
   const amount=Number(b.amount),method=String(b.method??""),details=String(b.account_details??""),key=String(b.request_key??"");
-  if(!Number.isSafeInteger(amount)||amount<=0||!["zain_cash","mastercard"].includes(method)||details.trim().length<2||details.trim().length>300||key.trim().length<8||key.trim().length>120) return out({error:"invalid_withdrawal_request"},400);
+  const methods=["zain_cash","mastercard","asiacell_credit","atheer"];
+  if(!Number.isSafeInteger(amount)||amount<=0||!methods.includes(method)||details.trim().length<2||details.trim().length>300||key.trim().length<8||key.trim().length>120) return out({error:"invalid_withdrawal_request"},400);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error}=await admin.rpc("request_withdrawal_server",{p_user_id:u.user.id,p_amount:amount,p_method:method,p_account_details:details,p_request_key:key});
   if(error){
    const msg=error.message??"";
    const badRequest=["invalid_withdrawal_request","withdrawal_already_pending","insufficient_prize_balance","wallet_not_found","duplicate_request"];
-   const forbidden=["verified_phone_required","withdrawal_only_for_competition_winners"];
+   const forbidden=["withdrawal_only_for_competition_winners"];
    const known=[...badRequest,...forbidden].find(x=>msg.includes(x));
    return out({error:known??"withdrawal_request_failed"},known?(forbidden.includes(known)?403:400):500);
   }
