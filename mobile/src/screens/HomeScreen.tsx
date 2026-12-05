@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import ChallengeScreen from './ChallengeScreen';
 
 type Profile = { display_name: string | null; referral_code: string | null };
-type Wallet = { question_balance: number; referral_balance: number; points_balance: number; prize_balance: number };
+type Wallet = { question_balance: number; thursday_question_balance: number; referral_balance: number; points_balance: number; prize_balance: number };
 type ChallengeType = 'daily' | 'thursday';
 
 export default function HomeScreen({ user }: { user: User }) {
@@ -21,7 +21,7 @@ export default function HomeScreen({ user }: { user: User }) {
       setLoading(true);
       const [profileResult, walletResult] = await Promise.all([
         supabase.from('profiles').select('display_name, referral_code').eq('id', user.id).maybeSingle(),
-        supabase.from('wallets').select('question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(),
+        supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(),
       ]);
       if (!active) return;
       if (profileResult.error || walletResult.error) setNotice('تعذّر تحميل بعض بيانات الحساب. تحقق من سياسات الوصول في Supabase.');
@@ -39,7 +39,7 @@ export default function HomeScreen({ user }: { user: User }) {
   }
 
   if (activeChallenge) {
-    return <ChallengeScreen challengeType={activeChallenge} onBack={() => { setActiveChallenge(null); setNotice(''); }} />;
+    return <ChallengeScreen challengeType={activeChallenge} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
   }
 
   return (
@@ -56,11 +56,13 @@ export default function HomeScreen({ user }: { user: User }) {
         <View style={styles.card}><Text style={styles.label}>رمز الدعوة</Text><Text style={styles.code}>{profile?.referral_code || 'غير متوفر'}</Text></View>
         <Text style={styles.sectionTitle}>أرصدتك</Text>
         <View style={styles.grid}>
-          <View style={styles.stat}><Text style={styles.label}>رصيد الأسئلة</Text><Text style={styles.value}>{wallet?.question_balance ?? 0} د.ع</Text></View>
+          <View style={styles.stat}><Text style={styles.label}>رصيد احتساب اليومية</Text><Text style={styles.value}>{wallet?.question_balance ?? 0} د.ع</Text></View>
+          <View style={styles.stat}><Text style={styles.label}>رصيد احتساب الخميس</Text><Text style={styles.value}>{wallet?.thursday_question_balance ?? 0} د.ع</Text></View>
           <View style={styles.stat}><Text style={styles.label}>رصيد الدعوات</Text><Text style={styles.value}>{wallet?.referral_balance ?? 0} د.ع</Text></View>
           <View style={styles.stat}><Text style={styles.label}>النقاط</Text><Text style={styles.value}>{wallet?.points_balance ?? 0}</Text></View>
           <View style={styles.stat}><Text style={styles.label}>رصيد الجوائز</Text><Text style={styles.value}>{wallet?.prize_balance ?? 0} د.ع</Text></View>
         </View>
+        <Text style={styles.muted}>أرصدة الاحتساب داخلية وغير قابلة للسحب، وتُصفّر وفق قواعد كل مسابقة.</Text>
       </>}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>المسابقات</Text>
