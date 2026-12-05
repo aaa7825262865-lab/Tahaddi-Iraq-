@@ -1,5 +1,9 @@
 name: Build Android APK and AAB (Free GitHub Runner)
 
+concurrency:
+  group: tahaddi-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
