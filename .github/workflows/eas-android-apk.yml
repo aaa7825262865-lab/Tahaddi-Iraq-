@@ -9,7 +9,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      EXPO_PUBLIC_SUPABASE_URL: https://xlrqnpsrprgxtgnbpmph.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -27,8 +32,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses and install required packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install JavaScript dependencies
         working-directory: mobile
@@ -36,9 +43,6 @@ jobs:
 
       - name: Generate native Android project
         working-directory: mobile
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: https://xlrqnpsrprgxtgnbpmph.supabase.co
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj
         run: npx expo prebuild --platform android --non-interactive
 
       - name: Build release APK
