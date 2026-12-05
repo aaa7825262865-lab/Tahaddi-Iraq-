@@ -47,7 +47,7 @@ export default function AuthScreen() {
   async function submitPhone() {
     await run(async () => {
       const normalized = normalizeIraqiPhone(phone);
-      if (!/^\\+9647\\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
+      if (!/^\+9647\d{9}$/.test(normalized)) throw new Error('أدخل رقم هاتف عراقي صحيحاً يبدأ بـ 7 ويتكون من 10 أرقام.');
       if (password.length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
       if (mode === 'phoneSignup') validateSignupPassword(password);
       if (mode === 'phoneSignup') {
