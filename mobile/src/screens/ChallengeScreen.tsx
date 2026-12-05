@@ -1,0 +1,230 @@
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { supabase } from '../lib/supabase';
+
+type ChallengeType = 'daily' | 'thursday';
+type Question = {
+  delivery_id: string;
+  question_id: number;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  category?: string | null;
+  section_key?: string | null;
+  timer_seconds: number;
+};
+type AnswerResult = {
+  ok: boolean;
+  is_correct: boolean;
+  status?: string;
+  total_answers?: number;
+  incorrect_count?: number;
+  duplicate?: boolean;
+};
+const optionLabels = ['A', 'B', 'C', 'D'] as const;
+
+export default function ChallengeScreen({ challengeType, onBack }: { challengeType: ChallengeType; onBack: () => void }) {
+  const [attemptId, setAttemptId] = useState<number | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [totalAnswers, setTotalAnswers] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
+  const [wrongAnswers, setWrongAnswers] = useState(0);
+  const timeoutSent = useRef(false);
+  const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
+
+  async function loadNextQuestion(id: number) {
+    setBusy(true);
+    setMessage('');
+    setFeedback(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('get-next-question', { body: { attempt_id: id } });
+      if (error) throw error;
+      if (data?.complete) {
+        setFinished(true);
+        setQuestion(null);
+        setMessage('أكملت بنك الأسئلة المتاح لهذه المسابقة.');
+        return;
+      }
+      if (!data?.delivery_id || !data?.question_id) {
+        setQuestion(null);
+        setMessage(data?.message === 'question_bank_incomplete'
+          ? 'الأسئلة المخصصة لهذه المرحلة تحتاج إلى استكمال. لم نخترع أسئلة بديلة.'
+          : 'لم يصل سؤال صالح من الخادم.');
+        return;
+      }
+      const next: Question = data;
+      timeoutSent.current = false;
+      setQuestion(next);
+      setSecondsLeft(Number(next.timer_seconds) || 15);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'تعذّر تحميل السؤال.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function start() {
+    setBusy(true);
+    setMessage('');
+    setFinished(false);
+    setQuestion(null);
+    setFeedback(null);
+    setTotalAnswers(0);
+    setCorrectAnswers(0);
+    setWrongAnswers(0);
+    try {
+      const { data, error } = await supabase.functions.invoke('start-challenge', { body: { challenge_type: challengeType } });
+      if (error) throw error;
+      if (!data?.attempt_id) throw new Error(data?.error || 'تعذّر بدء المسابقة.');
+      const id = Number(data.attempt_id);
+      setAttemptId(id);
+      await loadNextQuestion(id);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'تعذّر بدء المسابقة.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAnswer(answer: 'A' | 'B' | 'C' | 'D' | null) {
+    if (!attemptId || !question || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const requestId = `ans-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      const { data, error } = await supabase.functions.invoke('submit-answer', {
+        body: {
+          attempt_id: attemptId,
+          question_id: question.question_id,
+          delivery_id: question.delivery_id,
+          answer,
+          request_id: requestId,
+          section_key: question.section_key ?? null,
+        },
+      });
+      if (error) throw error;
+      const result = data as AnswerResult;
+      if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
+      const isCorrect = Boolean(result.is_correct);
+      setFeedback(isCorrect ? 'correct' : 'wrong');
+      setTotalAnswers((v) => v + 1);
+      if (isCorrect) setCorrectAnswers((v) => v + 1);
+      else setWrongAnswers((v) => v + 1);
+      if (result.status === 'reset') {
+        setFinished(true);
+        setMessage('وصلت إلى 8 إجابات خاطئة. تمت إعادة ضبط محاولة تحدّي الخميس حسب قواعد المسابقة.');
+      } else if (result.status === 'completed') {
+        setFinished(true);
+        setMessage('انتهت هذه المحاولة.');
+      } else if (answer === null) {
+        setMessage('انتهى الوقت واحتُسب السؤال إجابة خاطئة.');
+      } else {
+        setMessage(isCorrect ? 'إجابة صحيحة، أحسنت!' : 'إجابة خاطئة. انتبه للسؤال التالي.');
+      }
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.');
+      if (answer === null) timeoutSent.current = false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!question || busy || feedback || finished) return;
+    const timer = setInterval(() => setSecondsLeft((v) => Math.max(0, v - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [question, busy, feedback, finished]);
+
+  useEffect(() => {
+    if (!question || secondsLeft > 0 || busy || feedback || finished || timeoutSent.current) return;
+    timeoutSent.current = true;
+    const timer = setTimeout(() => { void submitAnswer(null); }, 700);
+    return () => clearTimeout(timer);
+  }, [secondsLeft, question, busy, feedback, finished]);
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
+      <Text style={styles.kicker}>تحدّي العراق</Text>
+      <Text style={styles.title}>{title}</Text>
+      <View style={styles.stats}>
+        <View style={styles.stat}><Text style={styles.statLabel}>الإجابات</Text><Text style={styles.statValue}>{totalAnswers}</Text></View>
+        <View style={styles.stat}><Text style={styles.statLabel}>الصحيحة</Text><Text style={styles.statValue}>{correctAnswers}</Text></View>
+        <View style={styles.stat}><Text style={styles.statLabel}>الخاطئة</Text><Text style={styles.statValue}>{wrongAnswers}</Text></View>
+      </View>
+      {!attemptId || finished ? (
+        <View style={styles.card}>
+          <Text style={styles.info}>{message || (challengeType === 'thursday' ? 'المسابقة متاحة يوم الخميس من 6 إلى 10 مساءً بتوقيت العراق. لكل سؤال 15 ثانية.' : 'ابدأ التحدي اليومي وأجب عن الأسئلة حسب الوقت المحدد لكل قسم.')}</Text>
+          <Pressable disabled={busy} onPress={start} style={styles.primary}>
+            {busy ? <ActivityIndicator color="#172235" /> : <Text style={styles.primaryText}>{attemptId ? 'بدء محاولة جديدة' : 'ابدأ المسابقة'}</Text>}
+          </Pressable>
+        </View>
+      ) : question ? (
+        <View style={styles.card}>
+          <View style={styles.questionHead}>
+            <Text style={styles.category}>{question.category || question.section_key || title}</Text>
+            <Text style={styles.timer}>{secondsLeft} ثانية</Text>
+          </View>
+          <Text style={styles.question}>{question.question_text}</Text>
+          {([question.option_a, question.option_b, question.option_c, question.option_d] as string[]).map((option, index) => (
+            <Pressable key={optionLabels[index]} disabled={busy || !!feedback} onPress={() => void submitAnswer(optionLabels[index])} style={styles.option}>
+              <Text style={styles.optionLetter}>{optionLabels[index]}</Text>
+              <Text style={styles.optionText}>{option}</Text>
+            </Pressable>
+          ))}
+          {!!feedback && (
+            <View style={styles.feedback}>
+              <Text style={styles.feedbackText}>{message}</Text>
+              <Pressable disabled={busy} onPress={() => void loadNextQuestion(attemptId)} style={styles.primary}>
+                {busy ? <ActivityIndicator color="#172235" /> : <Text style={styles.primaryText}>السؤال التالي</Text>}
+              </Pressable>
+            </View>
+          )}
+          {busy && !feedback && <ActivityIndicator color="#e7b65a" style={{ marginTop: 14 }} />}
+          {!!message && !feedback && <Text style={styles.message}>{message}</Text>}
+        </View>
+      ) : (
+        <View style={styles.card}>
+          <Text style={styles.info}>{message || 'جارٍ تجهيز المسابقة…'}</Text>
+          <Pressable onPress={() => attemptId && void loadNextQuestion(attemptId)} style={styles.primary}><Text style={styles.primaryText}>إعادة المحاولة</Text></Pressable>
+        </View>
+      )}
+      <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen:{flex:1,backgroundColor:'#0b1422'},
+  content:{padding:20,paddingTop:48,paddingBottom:36},
+  back:{alignSelf:'flex-start',paddingVertical:10,paddingHorizontal:14,backgroundColor:'#17283e',borderRadius:10,marginBottom:18},
+  backText:{color:'#e7b65a',fontWeight:'800'},
+  kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
+  title:{color:'#f3f6fb',fontSize:27,fontWeight:'900',marginTop:5,marginBottom:18},
+  stats:{flexDirection:'row',gap:9,marginBottom:16},
+  stat:{flex:1,backgroundColor:'#17283e',borderWidth:1,borderColor:'#263b55',borderRadius:13,padding:12},
+  statLabel:{color:'#aebdd0',fontSize:11},
+  statValue:{color:'#f3f6fb',fontSize:19,fontWeight:'900',marginTop:5},
+  card:{backgroundColor:'#17283e',borderColor:'#263b55',borderWidth:1,borderRadius:18,padding:18},
+  info:{color:'#c7d3e2',fontSize:14,lineHeight:25,textAlign:'right'},
+  primary:{backgroundColor:'#e7b65a',padding:15,borderRadius:12,alignItems:'center',marginTop:18,minHeight:50,justifyContent:'center'},
+  primaryText:{color:'#172235',fontWeight:'900',fontSize:15},
+  questionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16},
+  category:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
+  timer:{color:'#fff',fontWeight:'900',fontSize:16},
+  question:{color:'#f3f6fb',fontSize:20,fontWeight:'800',lineHeight:32,textAlign:'right',marginBottom:18},
+  option:{flexDirection:'row-reverse',alignItems:'center',gap:12,backgroundColor:'#0d1929',borderColor:'#344b66',borderWidth:1,borderRadius:12,padding:14,marginBottom:10},
+  optionLetter:{color:'#e7b65a',fontWeight:'900',fontSize:16},
+  optionText:{color:'#f3f6fb',fontSize:15,flex:1,textAlign:'right',lineHeight:24},
+  feedback:{marginTop:8,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12},
+  feedbackText:{color:'#c7d3e2',fontWeight:'800',textAlign:'right'},
+  message:{color:'#ffcf99',textAlign:'center',marginTop:12,lineHeight:22},
+  footnote:{color:'#8091a8',fontSize:11,lineHeight:18,textAlign:'center',marginTop:18}
+});
