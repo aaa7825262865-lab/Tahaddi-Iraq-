@@ -92,8 +92,6 @@ export default function AuthScreen() {
           </>}
           <View style={styles.separator}><View style={styles.line}/><Text style={styles.separatorText}>أو تابع باستخدام</Text><View style={styles.line}/></View>
           <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('google'))} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('facebook'))} style={styles.social}><Text style={styles.socialText}>f  المتابعة باستخدام Facebook</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => { setMode(mode === 'signup' ? 'phoneSignup' : 'phoneLogin'); report(''); }} style={styles.phoneButton}><Text style={styles.link}>الدخول برقم الهاتف</Text></Pressable>
           {!!message && <Text style={[styles.message, error && styles.error]}>{message}</Text>}
           <Text style={styles.note}>التسجيل مجاني. لا تشارك كلمة المرور مع أي شخص.</Text>
         </View>
