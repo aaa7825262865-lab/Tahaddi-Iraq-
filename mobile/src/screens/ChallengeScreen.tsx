@@ -22,6 +22,12 @@ type AnswerResult = {
   total_answers?: number;
   incorrect_count?: number;
   duplicate?: boolean;
+  round_lost?: boolean;
+  round_completed?: boolean;
+  round_number?: number;
+  round_earned_amount?: number;
+  question_balance?: number;
+  thursday_question_balance?: number;
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
 
@@ -36,6 +42,8 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const [totalAnswers, setTotalAnswers] = useState(0);
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [wrongAnswers, setWrongAnswers] = useState(0);
+  const [questionBalance, setQuestionBalance] = useState<number | null>(null);
+  const [thursdayBalance, setThursdayBalance] = useState<number | null>(null);
   const timeoutSent = useRef(false);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
 
@@ -114,19 +122,32 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
       const isCorrect = Boolean(result.is_correct);
       setFeedback(isCorrect ? 'correct' : 'wrong');
-      setTotalAnswers((v) => v + 1);
-      if (isCorrect) setCorrectAnswers((v) => v + 1);
-      else setWrongAnswers((v) => v + 1);
+      if (typeof result.question_balance === 'number') setQuestionBalance(result.question_balance);
+      if (typeof result.thursday_question_balance === 'number') setThursdayBalance(result.thursday_question_balance);
       if (result.status === 'reset') {
+        setTotalAnswers(0);
+        setCorrectAnswers(0);
+        setWrongAnswers(0);
         setFinished(true);
-        setMessage('وصلت إلى 8 إجابات خاطئة. تمت إعادة ضبط محاولة تحدّي الخميس حسب قواعد المسابقة.');
-      } else if (result.status === 'completed') {
-        setFinished(true);
-        setMessage('انتهت هذه المحاولة.');
-      } else if (answer === null) {
-        setMessage('انتهى الوقت واحتُسب السؤال إجابة خاطئة.');
+        setMessage('وصلت إلى 8 إجابات خاطئة. صُفّر رصيد تحدّي الخميس وإجابات هذه المحاولة، وبقي رصيد التحديات اليومية محفوظاً.');
       } else {
-        setMessage(isCorrect ? 'إجابة صحيحة، أحسنت!' : 'إجابة خاطئة. انتبه للسؤال التالي.');
+        setTotalAnswers((v) => v + 1);
+        if (isCorrect) setCorrectAnswers((v) => v + 1);
+        else setWrongAnswers((v) => v + 1);
+        if (result.status === 'completed') {
+          setFinished(true);
+          setMessage(result.round_lost
+            ? `خسرت الجولة رقم ${result.round_number ?? ''}. انتهت جولات اليوم، وأرباح الجولات السابقة المكتملة محفوظة.`
+            : 'أكملت جميع جولات التحديات اليومية.');
+        } else if (result.round_lost) {
+          setMessage(`خسرت الجولة رقم ${result.round_number ?? ''} بسبب الإجابة الخاطئة. أرباح الجولات السابقة محفوظة، انتقل إلى الجولة التالية.`);
+        } else if (result.round_completed) {
+          setMessage(`أكملت الجولة رقم ${result.round_number ?? ''} بنجاح. أُضيف ${result.round_earned_amount ?? 0} دينار إلى رصيد الاحتساب.`);
+        } else if (answer === null) {
+          setMessage('انتهى الوقت واحتُسب السؤال إجابة خاطئة.');
+        } else {
+          setMessage(isCorrect ? 'إجابة صحيحة، أحسنت! 200 دينار رصيد احتساب عند إكمال الجولة اليومية.' : 'إجابة خاطئة.');
+        }
       }
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.');
@@ -154,6 +175,9 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
       <Text style={styles.title}>{title}</Text>
+      <Text style={styles.balanceNote}>كل إجابة صحيحة = 200 دينار رصيد احتساب داخلي غير قابل للسحب. في اليومية تُحتسب أرباح الجولة بعد إكمال 25 سؤالاً دون خطأ.</Text>
+      {questionBalance !== null && challengeType === 'daily' && <Text style={styles.balanceValue}>رصيد احتساب اليومية: {questionBalance.toLocaleString('en-US')} د.ع</Text>}
+      {thursdayBalance !== null && challengeType === 'thursday' && <Text style={styles.balanceValue}>رصيد احتساب الخميس: {thursdayBalance.toLocaleString('en-US')} د.ع</Text>}
       <View style={styles.stats}>
         <View style={styles.stat}><Text style={styles.statLabel}>الإجابات</Text><Text style={styles.statValue}>{totalAnswers}</Text></View>
         <View style={styles.stat}><Text style={styles.statLabel}>الصحيحة</Text><Text style={styles.statValue}>{correctAnswers}</Text></View>
@@ -208,6 +232,8 @@ const styles = StyleSheet.create({
   backText:{color:'#e7b65a',fontWeight:'800'},
   kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
   title:{color:'#f3f6fb',fontSize:27,fontWeight:'900',marginTop:5,marginBottom:18},
+  balanceNote:{color:'#aebdd0',fontSize:12,lineHeight:20,textAlign:'right',marginBottom:10},
+  balanceValue:{color:'#e7b65a',fontSize:14,fontWeight:'900',textAlign:'right',marginBottom:12},
   stats:{flexDirection:'row',gap:9,marginBottom:16},
   stat:{flex:1,backgroundColor:'#17283e',borderWidth:1,borderColor:'#263b55',borderRadius:13,padding:12},
   statLabel:{color:'#aebdd0',fontSize:11},
