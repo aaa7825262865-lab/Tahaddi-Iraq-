@@ -14,6 +14,7 @@ type Question = {
   category?: string | null;
   section_key?: string | null;
   timer_seconds: number;
+  correct_answer?: 'A' | 'B' | 'C' | 'D';
   issued_at?: string;
   expires_at?: string;
 };
@@ -41,6 +42,8 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const [submittedAnswer, setSubmittedAnswer] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
+  const [correctAnswer, setCorrectAnswer] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
   const [finished, setFinished] = useState(false);
   const [totalAnswers, setTotalAnswers] = useState(0);
   const [correctAnswers, setCorrectAnswers] = useState(0);
@@ -111,6 +114,8 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setFinished(false);
     setQuestion(null);
     setFeedback(null);
+    setSubmittedAnswer(null);
+    setCorrectAnswer(null);
     setTotalAnswers(0);
     setCorrectAnswers(0);
     setWrongAnswers(0);
@@ -172,6 +177,8 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       const result = data as AnswerResult;
       if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
       const isCorrect = Boolean(result.is_correct);
+      setSubmittedAnswer(answer);
+      setCorrectAnswer(result.correct_answer ?? null);
       setFeedback(isCorrect ? 'correct' : 'wrong');
       if (typeof result.question_balance === 'number') setQuestionBalance(result.question_balance);
       if (typeof result.thursday_question_balance === 'number') setThursdayBalance(result.thursday_question_balance);
@@ -280,15 +287,21 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
-          {([question.option_a, question.option_b, question.option_c, question.option_d] as string[]).map((option, index) => (
-            <Pressable key={optionLabels[index]} disabled={busy || !!feedback} onPress={() => void submitAnswer(optionLabels[index])} style={styles.option}>
-              <Text style={styles.optionLetter}>{optionLabels[index]}</Text>
-              <Text style={styles.optionText}>{option}</Text>
-            </Pressable>
-          ))}
+          {([question.option_a, question.option_b, question.option_c, question.option_d] as string[]).map((option, index) => {
+            const key = optionLabels[index];
+            const isCorrectChoice = correctAnswer === key;
+            const isSelectedWrong = submittedAnswer === key && feedback === 'wrong';
+            return (
+              <Pressable key={key} disabled={busy || !!feedback} onPress={() => void submitAnswer(key)} style={[styles.option, feedback && isCorrectChoice ? styles.optionCorrect : null, isSelectedWrong ? styles.optionWrong : null]}>
+                <Text style={styles.optionLetter}>{key}</Text>
+                <Text style={styles.optionText}>{option}</Text>
+              </Pressable>
+            );
+          })}
           {!!feedback && (
             <View style={styles.feedback}>
-              <Text style={styles.feedbackText}>{message}</Text>
+              <Text style={[styles.feedbackText, feedback === 'correct' ? styles.correctFeedback : styles.wrongFeedback]}>{message}</Text>
+              {feedback === 'wrong' && correctAnswer && <Text style={styles.correctAnswerText}>الإجابة الصحيحة: {correctAnswer} — {([question.option_a, question.option_b, question.option_c, question.option_d] as string[])[optionLabels.indexOf(correctAnswer)]}</Text>}
               <Text style={styles.message}>ينتقل التطبيق تلقائياً إلى السؤال التالي…</Text>
             </View>
           )}
@@ -332,6 +345,11 @@ const styles = StyleSheet.create({
   optionText:{color:'#f3f6fb',fontSize:15,flex:1,textAlign:'right',lineHeight:24},
   feedback:{marginTop:8,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12},
   feedbackText:{color:'#c7d3e2',fontWeight:'800',textAlign:'right'},
+  optionCorrect:{backgroundColor:'#123d2b',borderColor:'#20b76b',borderWidth:2},
+  optionWrong:{backgroundColor:'#4a1e26',borderColor:'#e34b59',borderWidth:2},
+  correctFeedback:{color:'#36d782'},
+  wrongFeedback:{color:'#ff6672'},
+  correctAnswerText:{color:'#36d782',fontWeight:'900',textAlign:'right',marginTop:8},
   message:{color:'#ffcf99',textAlign:'center',marginTop:12,lineHeight:22},
   footnote:{color:'#8091a8',fontSize:11,lineHeight:18,textAlign:'center',marginTop:18}
 });
