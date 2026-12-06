@@ -21,6 +21,7 @@ type Question = {
 type AnswerResult = {
   ok: boolean;
   is_correct: boolean;
+  correct_answer?: 'A' | 'B' | null;
   status?: string;
   total_answers?: number;
   incorrect_count?: number;
