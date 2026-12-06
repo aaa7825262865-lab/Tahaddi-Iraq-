@@ -262,7 +262,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
 
 const styles = StyleSheet.create({
   screen:{flex:1,backgroundColor:'#0b1422'},
-  content:{padding:20,paddingTop:48,paddingBottom:36},
+  content:{paddingHorizontal:14,paddingTop:24,paddingBottom:28,width:'100%',maxWidth:720,alignSelf:'center'},
   back:{alignSelf:'flex-start',paddingVertical:10,paddingHorizontal:14,backgroundColor:'#17283e',borderRadius:10,marginBottom:18},
   backText:{color:'#e7b65a',fontWeight:'800'},
   kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
