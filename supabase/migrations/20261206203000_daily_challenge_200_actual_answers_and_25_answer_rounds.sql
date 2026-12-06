@@ -52,6 +52,25 @@ begin
   if position(v_old in v_def)=0 then raise exception 'daily_submit_marker_5_not_found'; end if;
   v_def := replace(v_def,v_old,v_new);
 
+  v_old := '  update public.question_deliveries' || E'\n' ||
+           '  set consumed_at=clock_timestamp()' || E'\n' ||
+           '  where id=p_delivery_id;';
+  v_new := v_old || E'\n\n' ||
+           '  if v_attempt.challenge_type=''daily'' and v_round_completed then' || E'\n' ||
+           '    select exists (' || E'\n' ||
+           '      select 1 from public.answer_events' || E'\n' ||
+           '      where attempt_id=p_attempt_id and user_id=p_user_id' || E'\n' ||
+           '        and round_number=v_round_number and is_correct=false' || E'\n' ||
+           '    ) into v_round_has_wrong;' || E'\n' ||
+           '  end if;';
+  if position(v_old in v_def)=0 then raise exception 'daily_submit_marker_6_not_found'; end if;
+  v_def := replace(v_def,v_old,v_new);
+
+  v_old := '''round_lost'',v_round_lost,''round_completed'',v_round_completed,';
+  v_new := '''round_lost'',v_round_lost,''round_failed'',v_round_has_wrong,''round_completed'',v_round_completed,';
+  if position(v_old in v_def)=0 then raise exception 'daily_submit_marker_7_not_found'; end if;
+  v_def := replace(v_def,v_old,v_new);
+
   execute v_def;
 
   select pg_get_functiondef('public.get_next_question_server(uuid,bigint)'::regprocedure)
