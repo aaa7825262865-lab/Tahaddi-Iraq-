@@ -14,7 +14,6 @@ type Question = {
   category?: string | null;
   section_key?: string | null;
   timer_seconds: number;
-  correct_answer?: 'A' | 'B' | 'C' | 'D';
   issued_at?: string;
   expires_at?: string;
 };
@@ -42,8 +41,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
-  const [submittedAnswer, setSubmittedAnswer] = useState<'A' | 'B' | null>(null);
-  const [correctAnswer, setCorrectAnswer] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
   const [finished, setFinished] = useState(false);
   const [totalAnswers, setTotalAnswers] = useState(0);
   const [correctAnswers, setCorrectAnswers] = useState(0);
@@ -114,8 +111,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setFinished(false);
     setQuestion(null);
     setFeedback(null);
-    setSubmittedAnswer(null);
-    setCorrectAnswer(null);
     setTotalAnswers(0);
     setCorrectAnswers(0);
     setWrongAnswers(0);
@@ -177,8 +172,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       const result = data as AnswerResult;
       if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
       const isCorrect = Boolean(result.is_correct);
-      setSubmittedAnswer(answer === 'A' || answer === 'B' ? answer : null);
-      setCorrectAnswer(result.correct_answer ?? null);
       setFeedback(isCorrect ? 'correct' : 'wrong');
       if (typeof result.question_balance === 'number') setQuestionBalance(result.question_balance);
       if (typeof result.thursday_question_balance === 'number') setThursdayBalance(result.thursday_question_balance);
@@ -287,23 +280,12 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
-          {([
-            { key: 'A' as const, label: 'نعم', value: question.option_a || 'نعم' },
-            { key: 'B' as const, label: 'لا', value: question.option_b || 'لا' },
-          ]).map((option) => {
-            const selected = submittedAnswer === option.key;
-            const isCorrectChoice = correctAnswer === option.key;
-            const answerStyle = feedback && isCorrectChoice
-              ? styles.optionCorrect
-              : feedback && selected && feedback === 'wrong'
-                ? styles.optionWrong
-                : null;
-            return (
-              <Pressable key={option.key} disabled={busy || !!feedback} onPress={() => void submitAnswer(option.key)} style={[styles.option, answerStyle]}>
-                <Text style={[styles.optionText, styles.yesNoText]}>{option.label}</Text>
-              </Pressable>
-            );
-          })}
+          {([question.option_a, question.option_b, question.option_c, question.option_d] as string[]).map((option, index) => (
+            <Pressable key={optionLabels[index]} disabled={busy || !!feedback} onPress={() => void submitAnswer(optionLabels[index])} style={styles.option}>
+              <Text style={styles.optionLetter}>{optionLabels[index]}</Text>
+              <Text style={styles.optionText}>{option}</Text>
+            </Pressable>
+          ))}
           {!!feedback && (
             <View style={styles.feedback}>
               <Text style={styles.feedbackText}>{message}</Text>
@@ -347,9 +329,6 @@ const styles = StyleSheet.create({
   question:{color:'#f3f6fb',fontSize:20,fontWeight:'800',lineHeight:32,textAlign:'right',marginBottom:18},
   option:{flexDirection:'row-reverse',alignItems:'center',gap:12,backgroundColor:'#0d1929',borderColor:'#344b66',borderWidth:1,borderRadius:12,padding:14,marginBottom:10},
   optionLetter:{color:'#e7b65a',fontWeight:'900',fontSize:16},
-  yesNoText:{textAlign:'center',fontSize:18,fontWeight:'900'},
-  optionCorrect:{backgroundColor:'#123d2b',borderColor:'#20b76b',borderWidth:2},
-  optionWrong:{backgroundColor:'#4a1e26',borderColor:'#e34b59',borderWidth:2},
   optionText:{color:'#f3f6fb',fontSize:15,flex:1,textAlign:'right',lineHeight:24},
   feedback:{marginTop:8,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12},
   feedbackText:{color:'#c7d3e2',fontWeight:'800',textAlign:'right'},
