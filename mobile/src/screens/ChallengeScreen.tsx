@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 type ChallengeType = 'daily' | 'thursday';
@@ -14,6 +14,8 @@ type Question = {
   category?: string | null;
   section_key?: string | null;
   timer_seconds: number;
+  issued_at?: string;
+  expires_at?: string;
 };
 type AnswerResult = {
   ok: boolean;
@@ -45,6 +47,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const [questionBalance, setQuestionBalance] = useState<number | null>(null);
   const [thursdayBalance, setThursdayBalance] = useState<number | null>(null);
   const timeoutSent = useRef(false);
+  const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
@@ -89,6 +92,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       }
       const next: Question = data;
       timeoutSent.current = false;
+      pendingRequest.current = null;
       setQuestion(next);
       setSecondsLeft(Number(next.timer_seconds) || 15);
     } catch (e) {
@@ -128,8 +132,16 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setBusy(true);
     setMessage('');
     try {
-      const requestId = `ans-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-      const { data, error } = await supabase.functions.invoke('submit-answer', {
+      if (!pendingRequest.current || pendingRequest.current.deliveryId !== question.delivery_id) {
+        pendingRequest.current = { deliveryId: question.delivery_id, requestId: `ans-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}` };
+      }
+      const requestId = pendingRequest.current.requestId;
+      let data: any = null;
+      let error: any = null;
+      // Retry the exact same request after transient network failures. The stable request_id
+      // makes retries idempotent, so an answer can never be counted twice.
+      for (let retry = 0; retry < 20; retry++) {
+        const response = await supabase.functions.invoke('submit-answer', {
         body: {
           attempt_id: attemptId,
           question_id: question.question_id,
@@ -138,7 +150,15 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
           request_id: requestId,
           section_key: question.section_key ?? null,
         },
-      });
+        });
+        data = response.data;
+        error = response.error;
+        if (!error) break;
+        const status = Number(error?.context?.status ?? error?.status ?? 0);
+        const retryable = status === 0 || status >= 500 || /fetch|network|timeout|connection/i.test(String(error?.message ?? ''));
+        if (!retryable || retry === 19) break;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
       if (error) {
         const msg = await functionErrorMessage(error, data);
         if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) {
@@ -147,6 +167,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         }
         throw new Error(msg);
       }
+      pendingRequest.current = null;
       const result = data as AnswerResult;
       if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
       const isCorrect = Boolean(result.is_correct);
@@ -191,6 +212,21 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (!attemptId || finished) return;
+    let active = true;
+    const beat = async () => {
+      if (!active) return;
+      await supabase.functions.invoke('challenge-heartbeat', { body: { attempt_id: attemptId } });
+    };
+    void beat();
+    const interval = setInterval(() => { void beat(); }, 20000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void beat();
+    });
+    return () => { active = false; clearInterval(interval); subscription.remove(); };
+  }, [attemptId, finished]);
 
   useEffect(() => {
     if (!question || busy || feedback || finished) return;
