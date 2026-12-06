@@ -21,7 +21,7 @@ type Question = {
 type AnswerResult = {
   ok: boolean;
   is_correct: boolean;
-  correct_answer?: 'A' | 'B' | null;
+  correct_answer?: 'A' | 'B' | 'C' | 'D' | null;
   status?: string;
   total_answers?: number;
   incorrect_count?: number;
@@ -288,20 +288,21 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
-          {([{ key: 'A' as const, label: 'نعم' }, { key: 'B' as const, label: 'لا' }]).map((option) => {
-            const isCorrectChoice = correctAnswer === option.key;
-            const isSelectedWrong = submittedAnswer === option.key && feedback === 'wrong';
+          {optionLabels.map((key) => {
+            const label = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
+            const isCorrectChoice = correctAnswer === key;
+            const isSelectedWrong = submittedAnswer === key && feedback === 'wrong';
             return (
-              <Pressable key={option.key} disabled={busy || !!feedback} onPress={() => void submitAnswer(option.key)} style={[styles.option, feedback && isCorrectChoice ? styles.optionCorrect : null, isSelectedWrong ? styles.optionWrong : null]}>
-                <Text style={styles.optionLetter}>{option.key}</Text>
-                <Text style={styles.optionText}>{option.label}</Text>
+              <Pressable key={key} disabled={busy || !!feedback} onPress={() => void submitAnswer(key)} style={[styles.option, feedback && isCorrectChoice ? styles.optionCorrect : null, isSelectedWrong ? styles.optionWrong : null]}>
+                <Text style={styles.optionLetter}>{key}</Text>
+                <Text style={styles.optionText}>{label}</Text>
               </Pressable>
             );
           })}
           {!!feedback && (
             <View style={styles.feedback}>
               <Text style={[styles.feedbackText, feedback === 'correct' ? styles.correctFeedback : styles.wrongFeedback]}>{message}</Text>
-              {feedback === 'wrong' && correctAnswer && <Text style={styles.correctAnswerText}>الإجابة الصحيحة: {correctAnswer} — {correctAnswer === 'A' ? 'نعم' : 'لا'}</Text>}
+              {feedback === 'wrong' && correctAnswer && <Text style={styles.correctAnswerText}>الإجابة الصحيحة: {correctAnswer} — {question[`option_${correctAnswer.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d']}</Text>}
               <Text style={styles.message}>ينتقل التطبيق تلقائياً إلى السؤال التالي…</Text>
             </View>
           )}
