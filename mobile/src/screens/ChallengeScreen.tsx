@@ -25,6 +25,7 @@ type AnswerResult = {
   incorrect_count?: number;
   duplicate?: boolean;
   round_lost?: boolean;
+  round_failed?: boolean;
   round_completed?: boolean;
   round_number?: number;
   round_earned_amount?: number;
@@ -189,10 +190,12 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
           setMessage(result.round_lost
             ? `خسرت الجولة رقم ${result.round_number ?? ''}. انتهت جولات اليوم، وأرباح الجولات السابقة المكتملة محفوظة.`
             : 'أكملت جميع جولات التحديات اليومية.');
-        } else if (result.round_lost) {
-          setMessage(`خسرت الجولة رقم ${result.round_number ?? ''} بسبب الإجابة الخاطئة. أرباح الجولات السابقة محفوظة، انتقل إلى الجولة التالية.`);
+        } else if (result.round_completed && result.round_failed) {
+          setMessage(`انتهت الجولة رقم ${result.round_number ?? ''}. رصيد هذه الجولة صفر بسبب وجود إجابة خاطئة، وأرباح الجولات السابقة محفوظة.`);
         } else if (result.round_completed) {
-          setMessage(`أكملت الجولة رقم ${result.round_number ?? ''} بنجاح. أُضيف ${result.round_earned_amount ?? 0} دينار إلى رصيد الاحتساب.`);
+          setMessage(`أكملت الجولة رقم ${result.round_number ?? ''} دون أخطاء. أُضيف ${result.round_earned_amount ?? 0} دينار إلى رصيد الاحتساب.`);
+        } else if (result.round_lost) {
+          setMessage('إجابة خاطئة: صُفّر رصيد هذه الجولة فقط. أكمل بقية أسئلتها، ولن تنتهي المسابقة قبل 200 إجابة فعلية.');
         } else if (answer === null) {
           setMessage('انتهى الوقت واحتُسب السؤال إجابة خاطئة.');
         } else {
