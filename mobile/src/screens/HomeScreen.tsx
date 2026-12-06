@@ -98,7 +98,7 @@ export default function HomeScreen({ user }: { user: User }) {
 }
 
 const styles=StyleSheet.create({
- screen:{flex:1,backgroundColor:'#0b1422'},content:{padding:20,paddingTop:55,paddingBottom:35},
+ screen:{flex:1,backgroundColor:'#0b1422'},content:{paddingHorizontal:14,paddingTop:24,paddingBottom:28,width:'100%',maxWidth:760,alignSelf:'center'},
  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:20},
  kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},title:{color:'#f3f6fb',fontSize:25,fontWeight:'900',marginTop:5},
  muted:{color:'#aebdd0',fontSize:12,lineHeight:20,marginTop:5},logo:{width:54,height:54,borderRadius:17,backgroundColor:'#e7b65a',alignItems:'center',justifyContent:'center'},
