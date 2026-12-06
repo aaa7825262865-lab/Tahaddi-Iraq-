@@ -47,6 +47,26 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const timeoutSent = useRef(false);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
 
+  async function functionErrorMessage(error: any, data: any): Promise<string> {
+    if (typeof data?.error === 'string') return data.error;
+    try {
+      const response = error?.context;
+      if (response && typeof response.clone === 'function') {
+        const body = await response.clone().json();
+        if (typeof body?.error === 'string') return body.error;
+      }
+    } catch {}
+    return error instanceof Error ? error.message : 'تعذّر إكمال العملية.';
+  }
+
+  function handleInactiveAttempt() {
+    setQuestion(null);
+    setAttemptId(null);
+    setFeedback(null);
+    setFinished(true);
+    setMessage('انتهت هذه المحاولة أو أُعيد ضبطها على الخادم. لم تُحتسب إجابة إضافية. يمكنك بدء محاولة جديدة.');
+  }
+
   async function loadNextQuestion(id: number) {
     setBusy(true);
     setMessage('');
@@ -72,7 +92,9 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       setQuestion(next);
       setSecondsLeft(Number(next.timer_seconds) || 15);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'تعذّر تحميل السؤال.');
+      const msg = await functionErrorMessage(e, null);
+      if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
+      else setMessage(msg || 'تعذّر تحميل السؤال.');
     } finally {
       setBusy(false);
     }
@@ -117,7 +139,14 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
           section_key: question.section_key ?? null,
         },
       });
-      if (error) throw error;
+      if (error) {
+        const msg = await functionErrorMessage(error, data);
+        if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) {
+          handleInactiveAttempt();
+          return;
+        }
+        throw new Error(msg);
+      }
       const result = data as AnswerResult;
       if (!result?.ok) throw new Error(data?.error || 'لم يتم تسجيل الإجابة.');
       const isCorrect = Boolean(result.is_correct);
@@ -154,7 +183,9 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         }
       }
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.');
+      const msg = e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.';
+      if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
+      else setMessage(msg);
       if (answer === null) timeoutSent.current = false;
     } finally {
       setBusy(false);
