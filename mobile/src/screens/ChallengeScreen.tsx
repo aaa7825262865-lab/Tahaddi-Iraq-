@@ -231,6 +231,15 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     return () => { active = false; clearInterval(interval); subscription.remove(); };
   }, [attemptId, finished]);
 
+  // Automatically move to the next question after briefly showing answer feedback.
+  useEffect(() => {
+    if (!feedback || busy || finished || !attemptId) return;
+    const timer = setTimeout(() => {
+      void loadNextQuestion(attemptId);
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [feedback, busy, finished, attemptId]);
+
   useEffect(() => {
     if (!question || busy || feedback || finished) return;
     const timer = setInterval(() => setSecondsLeft((v) => Math.max(0, v - 1)), 1000);
@@ -280,9 +289,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
           {!!feedback && (
             <View style={styles.feedback}>
               <Text style={styles.feedbackText}>{message}</Text>
-              <Pressable disabled={busy} onPress={() => void loadNextQuestion(attemptId)} style={styles.primary}>
-                {busy ? <ActivityIndicator color="#172235" /> : <Text style={styles.primaryText}>السؤال التالي</Text>}
-              </Pressable>
+              <Text style={styles.message}>ينتقل التطبيق تلقائياً إلى السؤال التالي…</Text>
             </View>
           )}
           {busy && !feedback && <ActivityIndicator color="#e7b65a" style={{ marginTop: 14 }} />}
