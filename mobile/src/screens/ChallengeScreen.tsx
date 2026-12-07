@@ -79,6 +79,9 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setBusy(true);
     setMessage('');
     setFeedback(null);
+    setSubmittedAnswer(null);
+    setCorrectAnswer(null);
+    setQuestion(null);
     try {
       const { data, error } = await supabase.functions.invoke('get-next-question', { body: { attempt_id: id } });
       if (error) throw error;
@@ -214,6 +217,9 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             : 'إجابة خاطئة.');
         }
       }
+      if (result.status !== 'completed' && result.status !== 'reset') {
+        setTimeout(() => { void loadNextQuestion(attemptId); }, 1600);
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.';
       if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
@@ -238,15 +244,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     });
     return () => { active = false; clearInterval(interval); subscription.remove(); };
   }, [attemptId, finished]);
-
-  // Automatically move to the next question after briefly showing answer feedback.
-  useEffect(() => {
-    if (!feedback || busy || finished || !attemptId) return;
-    const timer = setTimeout(() => {
-      void loadNextQuestion(attemptId);
-    }, 1600);
-    return () => clearTimeout(timer);
-  }, [feedback, busy, finished, attemptId]);
 
   useEffect(() => {
     if (!question || busy || feedback || finished) return;
