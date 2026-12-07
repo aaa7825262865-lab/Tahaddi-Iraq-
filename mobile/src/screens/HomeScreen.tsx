@@ -70,24 +70,22 @@ export default function HomeScreen({ user }: { user: User }) {
       </>}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>السحب</Text>
-        <Text style={styles.muted}>السحب من رصيد الجوائز للفائزين المعتمدين فقط، دون حد أدنى ودون اشتراط توثيق رقم الهاتف.</Text>
         <Pressable onPress={() => setShowWithdrawal(true)} style={styles.challenge}>
           <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>د</Text></View>
-          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>طلب سحب الأرباح</Text><Text style={styles.challengeSub}>زين كاش أو ماستركارد أو رصيد آسيا أو أثير</Text></View>
+          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>طلب سحب الأرباح</Text></View>
           <Text style={styles.chevron}>‹</Text>
         </Pressable>
       </View>
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>المسابقات</Text>
-        <Text style={styles.muted}>اختر المسابقة للدخول إلى الأسئلة. تُرسل الإجابات إلى الخادم للتحقق منها وتسجيلها.</Text>
         <Pressable onPress={() => setActiveChallenge('daily')} style={styles.challenge}>
           <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>ي</Text></View>
-          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>التحديات اليومية</Text><Text style={styles.challengeSub}>أسئلة يومية ومراحل متتابعة</Text></View>
+          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>التحديات اليومية</Text></View>
           <Text style={styles.chevron}>‹</Text>
         </Pressable>
         <Pressable onPress={() => setActiveChallenge('thursday')} style={styles.challenge}>
           <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>خ</Text></View>
-          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>تحدّي الخميس</Text><Text style={styles.challengeSub}>الخميس من 6 إلى 10 مساءً • 15 ثانية للسؤال</Text></View>
+          <View style={styles.challengeBody}><Text style={styles.challengeTitle}>تحدّي الخميس</Text></View>
           <Text style={styles.chevron}>‹</Text>
         </Pressable>
       </View>
