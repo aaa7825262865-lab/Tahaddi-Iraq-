@@ -14,7 +14,7 @@
 <section id="login" class="panel login"><h2>دخول الإدارة</h2><p class="muted">سجّل الدخول بحساب الإدارة المعتمد في التطبيق.</p>
 <label class="field"><span>البريد الإلكتروني</span><input id="email" type="email" autocomplete="username"></label>
 <label class="field"><span>كلمة المرور</span><input id="password" type="password" autocomplete="current-password"></label>
-<button id="loginBtn">تسجيل الدخول</button><div id="loginMsg" class="msg"></div>
+<button id="loginBtn">تسجيل الدخول بالبريد</button><button id="googleBtn" class="secondary" style="width:100%;margin-top:10px;background:#fff;color:#202124">الدخول باستخدام Google</button><div id="loginMsg" class="msg"></div>
 <p class="notice">الوصول محصور بحسابات الإدارة المعتمدة في قاعدة البيانات. تسجيل الدخول وحده لا يمنح صلاحية الإدارة.</p></section>
 <section id="dashboard" class="hidden">
 <div class="stats"><div class="stat">إجمالي الفائزين<strong id="winnerCount">0</strong></div><div class="stat">طلبات السحب<strong id="withdrawCount">0</strong></div><div class="stat">طلبات بانتظار المراجعة<strong id="pendingCount">0</strong></div></div>
@@ -48,6 +48,7 @@ else{$("thead").innerHTML="<tr><th>المستفيد</th><th>المبلغ</th><th
 $("tbody").innerHTML=data.length?data.map(x=>'<tr><td><b>'+esc(x.display_name||"لا يوجد اسم")+'</b><small>هاتف الحساب: '+esc(mask(x.verified_phone||x.phone))+'</small><small>معرّف: '+esc(x.user_id)+'</small></td><td>'+Number(x.amount||0).toLocaleString("ar-IQ")+' د.ع</td><td>'+esc(method(x.method))+'</td><td>'+esc(mask(x.account_details))+'</td><td><span class="pill '+(x.status==="paid"?"ok":x.status==="rejected"?"danger":"pending")+'">'+esc(status(x.status))+'</span></td><td>'+esc(date(x.created_at))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">لا توجد طلبات سحب حتى الآن.</td></tr>'}
 }
 $("loginBtn").onclick=async()=>{const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("loginMsg").textContent=error.message;return}await load()};
+$("googleBtn").onclick=async()=>{ $("loginMsg").textContent="جارٍ تحويلك إلى Google…"; const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.href,queryParams:{prompt:"select_account"}}}); if(error){$("loginMsg").textContent="تعذر بدء تسجيل الدخول عبر Google: "+error.message;} };
 $("refresh").onclick=load;$("search").oninput=render;$("statusFilter").onchange=render;
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));$("statusFilter").classList.toggle("hidden",tab==="winners");render()});
 $("logout").onclick=async()=>{await supabase.auth.signOut();showLogin()};
