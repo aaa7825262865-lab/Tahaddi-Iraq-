@@ -31,12 +31,12 @@
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://xlrqnpsrprgxtgnbpmph.supabase.co","sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj");
-const $=id=>document.getElementById(id);let rows={winners:[],withdrawals:[]},tab="winners",revealed=false;
+const $=id=>document.getElementById(id);let rows={winners:[],withdrawals:[]},tab="winners";
 const method=v=>({zain_cash:"زين كاش",mastercard:"ماستر كارد",asiacell_credit:"آسيا حوالة",atheer:"أثير"}[v]||v||"غير محدد");
 const status=v=>({pending:"بانتظار التحويل",approved:"موافق عليه",paid:"تم الاستلام",rejected:"مرفوض"}[v]||v||"غير محدد");
 const date=v=>v?new Date(v).toLocaleString("ar-IQ"):"—";
 const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function mask(v){if(!v)return"غير مسجل";const s=String(v);return revealed?s:(s.length<6?"••••":s.slice(0,3)+"••••"+s.slice(-3))}
+function mask(v){if(v===null||v===undefined||String(v).trim()==="")return"غير مسجل";return String(v)}
 function showLogin(msg=""){ $("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=msg}
 async function load(){ $("tbody").innerHTML='<tr><td class="empty">جارٍ تحميل البيانات…</td></tr>';
 const {data,error}=await supabase.rpc("admin_get_winner_dashboard");
