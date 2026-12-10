@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
 type Method = 'zain_cash' | 'mastercard' | 'asiacell_credit' | 'atheer';
+type Withdrawal = { id: number; amount: number; method: Method; status: string; created_at: string; received_at: string | null };
 
 const methodLabels: Record<Method, string> = {
   zain_cash: 'زين كاش',
@@ -20,10 +21,15 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
+  const [requests, setRequests] = useState<Withdrawal[]>([]);
 
   async function refresh() {
-    const wallet = await supabase.from('wallets').select('prize_balance').eq('user_id', user.id).maybeSingle();
+    const [wallet, history] = await Promise.all([
+      supabase.from('wallets').select('prize_balance').eq('user_id', user.id).maybeSingle(),
+      supabase.from('withdrawal_requests').select('id, amount, method, status, created_at, received_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
+    ]);
     if (!wallet.error) setBalance(Number(wallet.data?.prize_balance ?? 0));
+    if (!history.error) setRequests((history.data ?? []) as Withdrawal[]);
     setLoading(false);
   }
 
@@ -66,6 +72,8 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
     finally { setSending(false); }
   }
 
+  const statusLabel = (status: string) => ({ pending: 'بانتظار التحويل', approved: 'قيد الإجراء', paid: 'تم الاستلام', rejected: 'مرفوض' }[status] || status);
+  const dateLabel = (value: string) => new Date(value).toLocaleString('ar-IQ');
   const detailLabel = method === 'mastercard' ? 'رقم البطاقة أو بيانات الاستلام المطلوبة' : 'رقم الهاتف أو الحساب المستلم';
   const detailPlaceholder = method === 'mastercard'
     ? 'أدخل بيانات الاستلام فقط، ولا تدخل CVV أو الرقم السري أو رمز OTP'
@@ -91,6 +99,22 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
           <Pressable disabled={sending || balance <= 0} onPress={() => void submit()} style={[styles.primary, (sending || balance <= 0) && styles.disabled]}>{sending ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>إرسال طلب السحب</Text>}</Pressable>
         </View>
       </>}
+      <View style={styles.card}>
+        <Text style={styles.label}>سجل طلبات السحب</Text>
+        {requests.length === 0 ? <Text style={styles.note}>لا توجد طلبات سحب سابقة.</Text> : requests.map((item) => (
+          <View key={item.id} style={styles.historyRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.historyTitle}>طلب رقم {item.id} · {methodLabels[item.method] || item.method}</Text>
+              <Text style={styles.note}>{dateLabel(item.created_at)}</Text>
+              {item.received_at ? <Text style={styles.note}>تاريخ الاستلام: {dateLabel(item.received_at)}</Text> : null}
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.historyAmount}>{Number(item.amount).toLocaleString('en-US')} د.ع</Text>
+              <Text style={styles.historyStatus}>{statusLabel(item.status)}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
       {!!message && <Text style={styles.message}>{message}</Text>}
     </ScrollView>
   );
@@ -106,5 +130,6 @@ const styles=StyleSheet.create({
  methods:{flexDirection:'row-reverse',flexWrap:'wrap',gap:10,marginVertical:12},method:{width:'48%',flexGrow:1,padding:13,borderRadius:11,borderWidth:1,borderColor:'#344b66',alignItems:'center'},selected:{backgroundColor:'#35435a',borderColor:'#e7b65a'},methodText:{color:'#f3f6fb',fontWeight:'800'},
  input:{backgroundColor:'#0d1929',borderColor:'#344b66',borderWidth:1,borderRadius:11,padding:14,color:'#f3f6fb',textAlign:'right',marginTop:8},
  primary:{backgroundColor:'#e7b65a',padding:15,borderRadius:12,alignItems:'center',marginTop:18,minHeight:50,justifyContent:'center'},disabled:{opacity:0.45},primaryText:{color:'#172235',fontWeight:'900',fontSize:15},
+ historyRow:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12,marginTop:12},historyTitle:{color:'#f3f6fb',fontWeight:'800',fontSize:13,textAlign:'right'},historyAmount:{color:'#e7b65a',fontWeight:'900',fontSize:14},historyStatus:{color:'#aee0bd',fontWeight:'800',fontSize:12,marginTop:5},
  message:{color:'#ffcf99',fontSize:13,lineHeight:22,textAlign:'center',marginTop:12}
 });
