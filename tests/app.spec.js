@@ -74,6 +74,41 @@ test("public client code does not contain a Supabase service role key", async ({
   expect(source).not.toMatch(/sb_secret_[A-Za-z0-9_]+/);
 });
 
+test("login form rejects missing credentials locally", async ({ page }) => {
+  await page.locator("#tab-login").click();
+  let authRequests = 0;
+  page.on("request", request => {
+    if (request.url().includes("/auth/v1/")) authRequests += 1;
+  });
+  await page.locator("#submit-auth").click();
+  await expect(page.locator("#message")).toContainText("أكمل الحقول المطلوبة");
+  expect(authRequests).toBe(0);
+});
+
+test("password recovery asks for email before network request", async ({ page }) => {
+  await page.locator("#tab-login").click();
+  let authRequests = 0;
+  page.on("request", request => {
+    if (request.url().includes("/auth/v1/recover")) authRequests += 1;
+  });
+  await page.locator("#forgot-password").click();
+  await expect(page.locator("#message")).toContainText("اكتب بريدك الإلكتروني أولاً");
+  expect(authRequests).toBe(0);
+});
+
+test("signup and login tabs switch consistently in both directions", async ({ page }) => {
+  await page.locator("#tab-login").click();
+  await expect(page.locator("#name-label")).toBeHidden();
+  await page.locator("#tab-signup").click();
+  await expect(page.locator("#name-label")).toBeVisible();
+  await expect(page.locator("#forgot-password")).toBeHidden();
+  await expect(page.locator("#submit-auth")).toHaveText("إنشاء الحساب");
+});
+
+test("sign out control exists in authenticated home markup", async ({ page }) => {
+  await expect(page.locator("#signout")).toHaveText("تسجيل الخروج");
+});
+
 test("mobile layout does not create horizontal overflow", async ({ page }) => {
   const dimensions = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
