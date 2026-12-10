@@ -19,6 +19,24 @@ test("signup form exposes required fields and submit action", async ({ page }) =
   await expect(page.locator("#submit-auth")).toHaveText("إنشاء الحساب");
 });
 
+test("empty signup is rejected locally without contacting Supabase", async ({ page }) => {
+  let authRequests = 0;
+  page.on("request", request => {
+    if (request.url().includes("/auth/v1/")) authRequests += 1;
+  });
+  await page.locator("#submit-auth").click();
+  await expect(page.locator("#message")).toContainText("أكمل الحقول المطلوبة");
+  expect(authRequests).toBe(0);
+});
+
+test("short password is rejected locally", async ({ page }) => {
+  await page.locator("#display-name").fill("لاعب تجريبي");
+  await page.locator("#email").fill("test@example.com");
+  await page.locator("#password").fill("123");
+  await page.locator("#submit-auth").click();
+  await expect(page.locator("#message")).toContainText("8 أحرف على الأقل");
+});
+
 test("switching to login shows password recovery and hides display name", async ({ page }) => {
   await page.locator("#tab-login").click();
   await expect(page.locator("#auth-title")).toHaveText("مرحباً بعودتك");
@@ -27,11 +45,10 @@ test("switching to login shows password recovery and hides display name", async 
   await expect(page.locator("#submit-auth")).toHaveText("تسجيل الدخول");
 });
 
-test("daily and Thursday challenges remain visibly locked in test build", async ({ page }) => {
-  await expect(page.getByText("التحديات")).toHaveCount(1);
-  // The home view is authenticated-only; ensure the lock copy remains in source markup.
+test("daily and Thursday challenge sections remain locked in test build", async ({ page }) => {
   await expect(page.locator("#home-view")).toContainText("تحدّي الخميس");
   await expect(page.locator("#home-view")).toContainText("التحدي اليومي");
+  await expect(page.locator("#home-view")).toContainText("قيد الاختبار");
 });
 
 test("PWA manifest is reachable and declares Arabic app metadata", async ({ request }) => {
@@ -40,6 +57,21 @@ test("PWA manifest is reachable and declares Arabic app metadata", async ({ requ
   const manifest = await response.json();
   expect(manifest.name || manifest.short_name).toBeTruthy();
   expect(manifest.lang).toBe("ar");
+  expect(manifest.dir).toBe("rtl");
+});
+
+test("service worker file is reachable", async ({ request }) => {
+  const response = await request.get("/sw.js");
+  expect(response.ok()).toBeTruthy();
+  expect(await response.text()).toContain("addEventListener");
+});
+
+test("public client code does not contain a Supabase service role key", async ({ request }) => {
+  const response = await request.get("/app.js");
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+  expect(source).not.toMatch(/service_role/i);
+  expect(source).not.toMatch(/sb_secret_[A-Za-z0-9_]+/);
 });
 
 test("mobile layout does not create horizontal overflow", async ({ page }) => {
