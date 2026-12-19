@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - mobile-expo
+      - continuation-safe-2026-12-19
 
 jobs:
   build:
@@ -23,7 +24,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: mobile-expo
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
