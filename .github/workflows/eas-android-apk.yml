@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       EXPO_PUBLIC_SUPABASE_URL: https://xlrqnpsrprgxtgnbpmph.supabase.co
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj
     steps:
