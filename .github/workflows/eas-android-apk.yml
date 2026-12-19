@@ -2,6 +2,15 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "الفرع المراد بناء نسخة APK منه"
+        required: true
+        type: choice
+        default: mobile-expo
+        options:
+          - mobile-expo
+          - continuation-safe-2026-12-19
 
 jobs:
   build:
@@ -10,7 +19,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: mobile-expo
+          ref: ${{ inputs.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
