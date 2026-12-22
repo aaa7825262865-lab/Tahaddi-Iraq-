@@ -10,6 +10,7 @@ on:
     branches:
       - mobile-expo
       - ui/mobile-visual-refresh-build76
+      - release/20s-timer-prep
 
 jobs:
   build:
