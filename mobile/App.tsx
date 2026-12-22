@@ -24,9 +24,9 @@ export default function App() {
     return () => { mounted = false; listener.subscription.unsubscribe(); };
   }, []);
 
-  if (loading) return <View style={styles.loading}><StatusBar barStyle="light-content"/><ActivityIndicator size="large" color="#e7b65a"/><Text style={styles.loadingText}>جارٍ الاتصال بتحدّي العراق…</Text></View>;
+  if (loading) return <View style={styles.loading}><StatusBar barStyle="light-content"/><ActivityIndicator size="large" color="#d9b461"/><Text style={styles.loadingText}>جارٍ الاتصال بتحدّي العراق…</Text></View>;
   if (fatal) return <View style={styles.loading}><Text style={styles.error}>{fatal}</Text></View>;
   return <View style={styles.app}><StatusBar barStyle="light-content"/>{session?.user ? <HomeScreen user={session.user}/> : <AuthScreen/>}</View>;
 }
 
-const styles=StyleSheet.create({app:{flex:1,backgroundColor:'#0b1422'},loading:{flex:1,backgroundColor:'#0b1422',alignItems:'center',justifyContent:'center',gap:14,padding:24},loadingText:{color:'#c7d3e2',fontSize:14},error:{color:'#ff9e9e',textAlign:'center'}});
+const styles=StyleSheet.create({app:{flex:1,backgroundColor:'#071b19'},loading:{flex:1,backgroundColor:'#071b19',alignItems:'center',justifyContent:'center',gap:14,padding:24},loadingText:{color:'#e0e4d5',fontSize:14,fontWeight:'700'},error:{color:'#ff9a91',textAlign:'center'}});
