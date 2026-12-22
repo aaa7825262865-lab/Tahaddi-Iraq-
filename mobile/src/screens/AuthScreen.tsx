@@ -102,4 +102,37 @@ export default function AuthScreen() {
   );
 }
 
-const styles = StyleSheet.create({ flex:{flex:1,backgroundColor:'#0b1422'}, page:{flexGrow:1,justifyContent:'center',paddingHorizontal:14,paddingTop:20,paddingBottom:24,width:'100%',maxWidth:560,alignSelf:'center'}, brandMark:{alignSelf:'center',width:62,height:62,borderRadius:19,backgroundColor:'#e7b65a',alignItems:'center',justifyContent:'center'}, brandLetter:{fontSize:34,fontWeight:'900',color:'#172235'}, brand:{fontSize:26,fontWeight:'900',color:'#f3f6fb',textAlign:'center',marginTop:12}, tagline:{fontSize:13,color:'#aebdd0',textAlign:'center',marginTop:4,marginBottom:26}, card:{backgroundColor:'#17283e',borderWidth:1,borderColor:'#263b55',borderRadius:22,padding:20}, kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'}, title:{fontSize:25,fontWeight:'900',color:'#f3f6fb',marginTop:5,marginBottom:16}, tabs:{flexDirection:'row',backgroundColor:'#0d1929',borderRadius:12,padding:4,marginBottom:12}, tab:{flex:1,padding:11,borderRadius:9,alignItems:'center'}, activeTab:{backgroundColor:'#2a405c'},tabText:{color:'#eaf0f8',fontWeight:'700'},label:{color:'#c7d3e2',fontSize:12,marginTop:12,marginBottom:7,textAlign:'right'},input:{backgroundColor:'#0c1828',borderColor:'#344b66',borderWidth:1,borderRadius:12,padding:14,color:'#fff',textAlign:'right'},primary:{backgroundColor:'#e7b65a',padding:15,borderRadius:12,alignItems:'center',marginTop:16,minHeight:50,justifyContent:'center'},primaryText:{color:'#172235',fontWeight:'900',fontSize:15},disabled:{opacity:0.6},separator:{flexDirection:'row',alignItems:'center',gap:10,marginVertical:18},line:{height:1,backgroundColor:'#344b66',flex:1},separatorText:{color:'#8fa1b8',fontSize:11},social:{borderWidth:1,borderColor:'#405572',borderRadius:12,padding:14,alignItems:'center',marginBottom:10},socialText:{color:'#f3f6fb',fontWeight:'700'},phoneButton:{alignItems:'center',padding:9},link:{color:'#e7b65a',fontWeight:'700',textAlign:'center',marginTop:8},message:{color:'#9be2bd',textAlign:'center',lineHeight:21,marginTop:12},error:{color:'#ff9e9e'},note:{color:'#8497ad',fontSize:11,lineHeight:18,borderTopWidth:1,borderTopColor:'#2a3d55',paddingTop:13,marginTop:14,textAlign:'center'},footer:{color:'#71849b',textAlign:'center',fontSize:11,marginTop:20},phoneRow:{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#0c1828',borderColor:'#344b66',borderWidth:1,borderRadius:12,paddingHorizontal:12},prefix:{color:'#e7b65a',fontWeight:'800'},phoneInput:{flex:1,padding:14,color:'#fff',textAlign:'left'}});
+const styles = StyleSheet.create({
+ flex:{flex:1,backgroundColor:'#071b19'},
+ page:{flexGrow:1,justifyContent:'center',paddingHorizontal:18,paddingTop:28,paddingBottom:30,width:'100%',maxWidth:560,alignSelf:'center'},
+ brandMark:{alignSelf:'center',width:76,height:76,borderRadius:25,backgroundColor:'#d6ad58',borderWidth:2,borderColor:'#f0d99a',alignItems:'center',justifyContent:'center',shadowColor:'#000',shadowOpacity:0.28,shadowRadius:16,elevation:8},
+ brandLetter:{fontSize:42,fontWeight:'900',color:'#102a25'},
+ brand:{fontSize:29,fontWeight:'900',color:'#f8f2df',textAlign:'center',marginTop:14,letterSpacing:0.2},
+ tagline:{fontSize:13,color:'#c6b98f',textAlign:'center',marginTop:5,marginBottom:28},
+ card:{backgroundColor:'#102c27',borderWidth:1,borderColor:'#48634d',borderRadius:26,padding:21,shadowColor:'#000',shadowOpacity:0.24,shadowRadius:18,elevation:7},
+ kicker:{color:'#dfbd70',fontSize:12,fontWeight:'900',letterSpacing:0.5},
+ title:{fontSize:25,fontWeight:'900',color:'#fff9e9',marginTop:7,marginBottom:18},
+ tabs:{flexDirection:'row',backgroundColor:'#091e1b',borderRadius:14,padding:4,marginBottom:14,borderWidth:1,borderColor:'#29483d'},
+ tab:{flex:1,padding:12,borderRadius:11,alignItems:'center'},
+ activeTab:{backgroundColor:'#d4ad5b'},
+ tabText:{color:'#e6dfca',fontWeight:'800'},
+ label:{color:'#d6d0bc',fontSize:12,fontWeight:'700',marginTop:13,marginBottom:8,textAlign:'right'},
+ input:{backgroundColor:'#091f1c',borderColor:'#476052',borderWidth:1,borderRadius:14,padding:15,color:'#fff9e9',textAlign:'right',minHeight:52},
+ primary:{backgroundColor:'#d9b461',padding:16,borderRadius:14,alignItems:'center',marginTop:18,minHeight:54,justifyContent:'center',shadowColor:'#000',shadowOpacity:0.18,shadowRadius:8,elevation:3},
+ primaryText:{color:'#142b23',fontWeight:'900',fontSize:15},
+ disabled:{opacity:0.58},
+ separator:{flexDirection:'row',alignItems:'center',gap:10,marginVertical:19},
+ line:{height:1,backgroundColor:'#476052',flex:1},
+ separatorText:{color:'#b4b99f',fontSize:11},
+ social:{borderWidth:1,borderColor:'#617463',backgroundColor:'#18382f',borderRadius:14,padding:15,alignItems:'center',marginBottom:10,minHeight:50,justifyContent:'center'},
+ socialText:{color:'#fff9e9',fontWeight:'800'},
+ phoneButton:{alignItems:'center',padding:9},
+ link:{color:'#e3c477',fontWeight:'800',textAlign:'center',marginTop:11,lineHeight:20},
+ message:{color:'#9fe0b5',textAlign:'center',lineHeight:22,marginTop:13},
+ error:{color:'#ff9a91'},
+ note:{color:'#b2bda9',fontSize:11,lineHeight:19,borderTopWidth:1,borderTopColor:'#365447',paddingTop:14,marginTop:16,textAlign:'center'},
+ footer:{color:'#8fa496',textAlign:'center',fontSize:11,marginTop:22},
+ phoneRow:{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#091f1c',borderColor:'#476052',borderWidth:1,borderRadius:14,paddingHorizontal:13},
+ prefix:{color:'#e3c477',fontWeight:'900'},
+ phoneInput:{flex:1,padding:15,color:'#fff9e9',textAlign:'left'}
+});
