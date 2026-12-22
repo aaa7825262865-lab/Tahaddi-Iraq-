@@ -51,6 +51,13 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Use preconfigured Java without Foojay toolchain resolver
+        working-directory: mobile
+        run: |
+          # Java 17 is installed by setup-java above; this resolver is unnecessary
+          # and its plugin portal lookup is failing on the hosted runner.
+          sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts
+
       - name: Build release APK and Android App Bundle
         working-directory: mobile/android
         run: |
