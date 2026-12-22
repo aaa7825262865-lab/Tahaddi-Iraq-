@@ -68,10 +68,6 @@ export default function AuthScreen() {
         <View style={styles.brandMark}><Text style={styles.brandLetter}>ت</Text></View>
         <Text style={styles.brand}>تحدّي العراق</Text>
         <Text style={styles.tagline}>المعرفة تبدأ بسؤال</Text>
-        <View style={styles.heritageBand}>
-          <Text style={styles.heritageGlyph}>⌒  ◆  ⌒</Text>
-          <Text style={styles.heritageCaption}>إلهام معماري من المدرسة المستنصرية</Text>
-        </View>
         <View style={styles.card}>
           <Text style={styles.kicker}>مرحباً بك</Text>
           <Text style={styles.title}>{mode === 'signup' ? 'أنشئ حسابك' : mode === 'login' ? 'تسجيل الدخول' : mode === 'phoneSignup' ? 'إنشاء حساب بالهاتف' : 'الدخول برقم الهاتف'}</Text>
@@ -107,9 +103,6 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
- heritageBand:{alignSelf:'center',alignItems:'center',marginTop:-13,marginBottom:20,paddingHorizontal:22,paddingVertical:9,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806b3f',minWidth:210},
- heritageGlyph:{color:'#d9b461',fontSize:25,fontWeight:'900',letterSpacing:5},
- heritageCaption:{color:'#c6b98f',fontSize:10,fontWeight:'800',marginTop:3},
  flex:{flex:1,backgroundColor:'#071b19'},
  page:{flexGrow:1,justifyContent:'center',paddingHorizontal:18,paddingTop:28,paddingBottom:30,width:'100%',maxWidth:560,alignSelf:'center'},
  brandMark:{alignSelf:'center',width:76,height:76,borderRadius:25,backgroundColor:'#d6ad58',borderWidth:2,borderColor:'#f0d99a',alignItems:'center',justifyContent:'center',shadowColor:'#000',shadowOpacity:0.28,shadowRadius:16,elevation:8},
