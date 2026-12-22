@@ -263,14 +263,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
       <Text style={styles.title}>{title}</Text>
-      <View style={styles.heritageBand}>
-        <View style={styles.minaretShape}>
-          <View style={styles.minaretCrown}/>
-          <View style={styles.minaretShaft}/>
-          <View style={styles.minaretFoot}/>
-        </View>
-        <Text style={styles.heritageCaption}>إلهام رمزي من منارة الحدباء • الموصل</Text>
-      </View>
       <Text style={styles.balanceNote}>كل إجابة صحيحة = 200 دينار رصيد احتساب داخلي غير قابل للسحب. في اليومية تُحتسب أرباح الجولة بعد إكمال 25 سؤالاً دون خطأ.</Text>
       {questionBalance !== null && challengeType === 'daily' && <Text style={styles.balanceValue}>رصيد احتساب اليومية: {questionBalance.toLocaleString('en-US')} د.ع</Text>}
       {thursdayBalance !== null && challengeType === 'thursday' && <Text style={styles.balanceValue}>رصيد احتساب الخميس: {thursdayBalance.toLocaleString('en-US')} د.ع</Text>}
@@ -329,12 +321,6 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
 }
 
 const styles = StyleSheet.create({
- heritageBand:{alignSelf:'center',alignItems:'center',marginTop:-8,marginBottom:16,paddingHorizontal:24,paddingVertical:9,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806b3f',minWidth:210},
- minaretShape:{alignItems:'center',height:43,justifyContent:'flex-end'},
- minaretCrown:{width:15,height:9,borderTopLeftRadius:9,borderTopRightRadius:9,backgroundColor:'#d9b461'},
- minaretShaft:{width:9,height:22,backgroundColor:'#c49b4c',borderTopWidth:2,borderTopColor:'#f0d28a'},
- minaretFoot:{width:23,height:5,backgroundColor:'#d9b461',borderRadius:3},
- heritageCaption:{color:'#c6b98f',fontSize:10,fontWeight:'800',marginTop:6},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:720,alignSelf:'center'},
  back:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:16,backgroundColor:'#17392f',borderWidth:1,borderColor:'#48634d',borderRadius:13,marginBottom:20},
