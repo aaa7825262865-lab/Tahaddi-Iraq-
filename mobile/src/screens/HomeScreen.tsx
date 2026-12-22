@@ -56,6 +56,10 @@ export default function HomeScreen({ user }: { user: User }) {
         </View>
         <View style={styles.logo}><Text style={styles.logoText}>ت</Text></View>
       </View>
+      <View style={styles.heritageBand}>
+        <Text style={styles.heritageGlyph}>◆  ◇  ◆</Text>
+        <Text style={styles.heritageCaption}>تراث العراق • معرفة تجمعنا</Text>
+      </View>
       {loading ? <ActivityIndicator color="#e7b65a" size="large" style={{margin:28}}/> : <>
         <View style={styles.card}><Text style={styles.label}>رمز الدعوة</Text><Text style={styles.code}>{profile?.referral_code || 'غير متوفر'}</Text></View>
         <Text style={styles.sectionTitle}>أرصدتك</Text>
@@ -96,6 +100,9 @@ export default function HomeScreen({ user }: { user: User }) {
 }
 
 const styles=StyleSheet.create({
+ heritageBand:{alignSelf:'center',alignItems:'center',marginTop:-12,marginBottom:17,paddingHorizontal:24,paddingVertical:7,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806b3f'},
+ heritageGlyph:{color:'#d9b461',fontSize:19,fontWeight:'900',letterSpacing:5},
+ heritageCaption:{color:'#c6b98f',fontSize:10,fontWeight:'800',marginTop:2},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:25,paddingBottom:34,width:'100%',maxWidth:760,alignSelf:'center'},
  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:22,backgroundColor:'#103129',borderWidth:1,borderColor:'#345b49',borderRadius:23,padding:18},
