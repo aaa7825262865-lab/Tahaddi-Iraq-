@@ -16,7 +16,13 @@
       }
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-4638140789015333~4495211256"
+        }
+      ]
     ],
     "extra": {
       "eas": {
