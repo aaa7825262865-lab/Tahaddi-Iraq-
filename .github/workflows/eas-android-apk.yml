@@ -79,3 +79,5 @@ jobs:
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+# Release build is generated from the mobile-expo branch for Google Play submission.
