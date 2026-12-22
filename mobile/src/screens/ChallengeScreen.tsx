@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { AdEventType, InterstitialAd, TestIds } from 'react-native-google-mobile-ads';
 
 type ChallengeType = 'daily' | 'thursday';
 type Question = {
@@ -54,6 +55,33 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const timeoutSent = useRef(false);
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
+  const answersSinceAd = useRef(0);
+  const interstitial = useRef(InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL)).current;
+  const interstitialReady = useRef(false);
+  const waitingForAd = useRef(false);
+
+  useEffect(() => {
+    const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
+      interstitialReady.current = true;
+    });
+    const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
+      interstitialReady.current = false;
+      if (waitingForAd.current && attemptId !== null) {
+        waitingForAd.current = false;
+        void loadNextQuestion(attemptId);
+      }
+      interstitial.load();
+    });
+    const failed = interstitial.addAdEventListener(AdEventType.ERROR, () => {
+      interstitialReady.current = false;
+      if (waitingForAd.current && attemptId !== null) {
+        waitingForAd.current = false;
+        void loadNextQuestion(attemptId);
+      }
+    });
+    interstitial.load();
+    return () => { loaded(); closed(); failed(); };
+  }, [interstitial, attemptId]);
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
     if (typeof data?.error === 'string') return data.error;
@@ -218,7 +246,22 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         }
       }
       if (result.status !== 'completed' && result.status !== 'reset') {
-        setTimeout(() => { void loadNextQuestion(attemptId); }, 1600);
+        answersSinceAd.current += 1;
+        setTimeout(() => {
+          // Show only between completed questions, never over an active question or answer.
+          if (answersSinceAd.current >= 4) {
+            answersSinceAd.current = 0;
+            if (interstitialReady.current) {
+              waitingForAd.current = true;
+              try { interstitial.show(); }
+              catch { waitingForAd.current = false; void loadNextQuestion(attemptId); }
+            } else {
+              void loadNextQuestion(attemptId);
+            }
+          } else {
+            void loadNextQuestion(attemptId);
+          }
+        }, 1600);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.';
