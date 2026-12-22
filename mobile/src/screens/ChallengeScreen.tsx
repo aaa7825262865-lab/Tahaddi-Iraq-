@@ -285,7 +285,10 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
-          {optionLabels.map((key) => {
+          {optionLabels.filter((key) => {
+            const value = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
+            return typeof value === 'string' && value.trim().length > 0;
+          }).map((key) => {
             const label = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
             const isCorrectChoice = correctAnswer === key;
             const isSelectedWrong = submittedAnswer === key && feedback === 'wrong';
@@ -318,36 +321,36 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
 }
 
 const styles = StyleSheet.create({
-  screen:{flex:1,backgroundColor:'#0b1422'},
-  content:{paddingHorizontal:14,paddingTop:24,paddingBottom:28,width:'100%',maxWidth:720,alignSelf:'center'},
-  back:{alignSelf:'flex-start',paddingVertical:10,paddingHorizontal:14,backgroundColor:'#17283e',borderRadius:10,marginBottom:18},
-  backText:{color:'#e7b65a',fontWeight:'800'},
-  kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
-  title:{color:'#f3f6fb',fontSize:27,fontWeight:'900',marginTop:5,marginBottom:18},
-  balanceNote:{color:'#aebdd0',fontSize:12,lineHeight:20,textAlign:'right',marginBottom:10},
-  balanceValue:{color:'#e7b65a',fontSize:14,fontWeight:'900',textAlign:'right',marginBottom:12},
-  stats:{flexDirection:'row',gap:9,marginBottom:16},
-  stat:{flex:1,backgroundColor:'#17283e',borderWidth:1,borderColor:'#263b55',borderRadius:13,padding:12},
-  statLabel:{color:'#aebdd0',fontSize:11},
-  statValue:{color:'#f3f6fb',fontSize:19,fontWeight:'900',marginTop:5},
-  card:{backgroundColor:'#17283e',borderColor:'#263b55',borderWidth:1,borderRadius:18,padding:18},
-  info:{color:'#c7d3e2',fontSize:14,lineHeight:25,textAlign:'right'},
-  primary:{backgroundColor:'#e7b65a',padding:15,borderRadius:12,alignItems:'center',marginTop:18,minHeight:50,justifyContent:'center'},
-  primaryText:{color:'#172235',fontWeight:'900',fontSize:15},
-  questionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16},
-  category:{color:'#e7b65a',fontSize:12,fontWeight:'800'},
-  timer:{color:'#fff',fontWeight:'900',fontSize:16},
-  question:{color:'#f3f6fb',fontSize:20,fontWeight:'800',lineHeight:32,textAlign:'right',marginBottom:18},
-  option:{flexDirection:'row-reverse',alignItems:'center',gap:12,backgroundColor:'#0d1929',borderColor:'#344b66',borderWidth:1,borderRadius:12,padding:14,marginBottom:10},
-  optionLetter:{color:'#e7b65a',fontWeight:'900',fontSize:16},
-  optionText:{color:'#f3f6fb',fontSize:15,flex:1,textAlign:'right',lineHeight:24},
-  feedback:{marginTop:8,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12},
-  feedbackText:{color:'#c7d3e2',fontWeight:'800',textAlign:'right'},
-  optionCorrect:{backgroundColor:'#123d2b',borderColor:'#20b76b',borderWidth:2},
-  optionWrong:{backgroundColor:'#4a1e26',borderColor:'#e34b59',borderWidth:2},
-  correctFeedback:{color:'#36d782'},
-  wrongFeedback:{color:'#ff6672'},
-  correctAnswerText:{color:'#36d782',fontWeight:'900',textAlign:'right',marginTop:8},
-  message:{color:'#ffcf99',textAlign:'center',marginTop:12,lineHeight:22},
-  footnote:{color:'#8091a8',fontSize:11,lineHeight:18,textAlign:'center',marginTop:18}
+ screen:{flex:1,backgroundColor:'#071b19'},
+ content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:720,alignSelf:'center'},
+ back:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:16,backgroundColor:'#17392f',borderWidth:1,borderColor:'#48634d',borderRadius:13,marginBottom:20},
+ backText:{color:'#e4c477',fontWeight:'900'},
+ kicker:{color:'#e2bf70',fontSize:12,fontWeight:'900'},
+ title:{color:'#fff8e8',fontSize:28,fontWeight:'900',marginTop:7,marginBottom:18},
+ balanceNote:{color:'#bdcbb9',fontSize:12,lineHeight:21,textAlign:'right',marginBottom:11},
+ balanceValue:{color:'#f0d28a',fontSize:14,fontWeight:'900',textAlign:'right',marginBottom:13},
+ stats:{flexDirection:'row',gap:9,marginBottom:17},
+ stat:{flex:1,backgroundColor:'#102c27',borderWidth:1,borderColor:'#365b49',borderRadius:16,padding:13},
+ statLabel:{color:'#bdcbb9',fontSize:11,fontWeight:'700'},
+ statValue:{color:'#fff5df',fontSize:20,fontWeight:'900',marginTop:7},
+ card:{backgroundColor:'#102c27',borderColor:'#3a604d',borderWidth:1,borderRadius:23,padding:19,shadowColor:'#000',shadowOpacity:0.2,shadowRadius:12,elevation:4},
+ info:{color:'#e0e4d5',fontSize:14,lineHeight:26,textAlign:'right'},
+ primary:{backgroundColor:'#d9b461',padding:16,borderRadius:15,alignItems:'center',marginTop:19,minHeight:54,justifyContent:'center'},
+ primaryText:{color:'#142c24',fontWeight:'900',fontSize:15},
+ questionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:18,backgroundColor:'#0a211e',borderRadius:13,padding:12},
+ category:{color:'#e4c477',fontSize:12,fontWeight:'900'},
+ timer:{color:'#fff1ce',fontWeight:'900',fontSize:17,backgroundColor:'#244a3a',overflow:'hidden',borderRadius:10,paddingHorizontal:12,paddingVertical:7},
+ question:{color:'#fff8e8',fontSize:21,fontWeight:'900',lineHeight:34,textAlign:'right',marginBottom:20},
+ option:{flexDirection:'row-reverse',alignItems:'center',gap:13,backgroundColor:'#0a211e',borderColor:'#46614e',borderWidth:1,borderRadius:15,padding:15,marginBottom:11,minHeight:58},
+ optionLetter:{color:'#e4c477',fontWeight:'900',fontSize:16},
+ optionText:{color:'#fff8e8',fontSize:15,fontWeight:'700',flex:1,textAlign:'right',lineHeight:25},
+ feedback:{marginTop:9,borderTopWidth:1,borderTopColor:'#49634e',paddingTop:14},
+ feedbackText:{color:'#e0e4d5',fontWeight:'900',textAlign:'right',lineHeight:22},
+ optionCorrect:{backgroundColor:'#123d2b',borderColor:'#20b76b',borderWidth:2},
+ optionWrong:{backgroundColor:'#4a1e26',borderColor:'#e34b59',borderWidth:2},
+ correctFeedback:{color:'#49df91'},
+ wrongFeedback:{color:'#ff7880'},
+ correctAnswerText:{color:'#69e5a1',fontWeight:'900',textAlign:'right',marginTop:9,lineHeight:22},
+ message:{color:'#f2d39b',textAlign:'center',marginTop:13,lineHeight:22},
+ footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19}
 });

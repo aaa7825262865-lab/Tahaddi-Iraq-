@@ -121,15 +121,27 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
 }
 
 const styles=StyleSheet.create({
- screen:{flex:1,backgroundColor:'#0b1422'},content:{paddingHorizontal:14,paddingTop:24,paddingBottom:28,width:'100%',maxWidth:680,alignSelf:'center'},
- back:{alignSelf:'flex-start',paddingVertical:10,paddingHorizontal:14,backgroundColor:'#17283e',borderRadius:10,marginBottom:18},backText:{color:'#e7b65a',fontWeight:'800'},
- kicker:{color:'#e7b65a',fontSize:12,fontWeight:'800'},title:{color:'#f3f6fb',fontSize:27,fontWeight:'900',marginTop:5,marginBottom:18},
- card:{backgroundColor:'#17283e',borderColor:'#263b55',borderWidth:1,borderRadius:18,padding:18,marginBottom:14},
- label:{color:'#aebdd0',fontSize:12,textAlign:'right',marginTop:10},balance:{color:'#e7b65a',fontSize:26,fontWeight:'900',textAlign:'right',marginTop:8},
- note:{color:'#aebdd0',fontSize:12,lineHeight:21,textAlign:'right',marginTop:12},
- methods:{flexDirection:'row-reverse',flexWrap:'wrap',gap:10,marginVertical:12},method:{width:'48%',flexGrow:1,padding:13,borderRadius:11,borderWidth:1,borderColor:'#344b66',alignItems:'center'},selected:{backgroundColor:'#35435a',borderColor:'#e7b65a'},methodText:{color:'#f3f6fb',fontWeight:'800'},
- input:{backgroundColor:'#0d1929',borderColor:'#344b66',borderWidth:1,borderRadius:11,padding:14,color:'#f3f6fb',textAlign:'right',marginTop:8},
- primary:{backgroundColor:'#e7b65a',padding:15,borderRadius:12,alignItems:'center',marginTop:18,minHeight:50,justifyContent:'center'},disabled:{opacity:0.45},primaryText:{color:'#172235',fontWeight:'900',fontSize:15},
- historyRow:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,borderTopWidth:1,borderTopColor:'#344b66',paddingTop:12,marginTop:12},historyTitle:{color:'#f3f6fb',fontWeight:'800',fontSize:13,textAlign:'right'},historyAmount:{color:'#e7b65a',fontWeight:'900',fontSize:14},historyStatus:{color:'#aee0bd',fontWeight:'800',fontSize:12,marginTop:5},
- message:{color:'#ffcf99',fontSize:13,lineHeight:22,textAlign:'center',marginTop:12}
+ screen:{flex:1,backgroundColor:'#071b19'},
+ content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:680,alignSelf:'center'},
+ back:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:16,backgroundColor:'#17392f',borderWidth:1,borderColor:'#48634d',borderRadius:13,marginBottom:20},
+ backText:{color:'#e4c477',fontWeight:'900'},
+ kicker:{color:'#e2bf70',fontSize:12,fontWeight:'900'},
+ title:{color:'#fff8e8',fontSize:28,fontWeight:'900',marginTop:7,marginBottom:19},
+ card:{backgroundColor:'#102c27',borderColor:'#365b49',borderWidth:1,borderRadius:22,padding:19,marginBottom:15,shadowColor:'#000',shadowOpacity:0.16,shadowRadius:10,elevation:3},
+ label:{color:'#c0cbb8',fontSize:12,fontWeight:'800',textAlign:'right',marginTop:11},
+ balance:{color:'#f0d28a',fontSize:29,fontWeight:'900',textAlign:'right',marginTop:9},
+ note:{color:'#bdcbb9',fontSize:12,lineHeight:22,textAlign:'right',marginTop:12},
+ methods:{flexDirection:'row-reverse',flexWrap:'wrap',gap:10,marginVertical:14},
+ method:{width:'48%',flexGrow:1,minHeight:52,padding:14,borderRadius:14,borderWidth:1,borderColor:'#48614e',backgroundColor:'#0a211e',alignItems:'center',justifyContent:'center'},
+ selected:{backgroundColor:'#35523b',borderColor:'#e0bd70',borderWidth:2},
+ methodText:{color:'#fff8e8',fontWeight:'900'},
+ input:{backgroundColor:'#091f1c',borderColor:'#476052',borderWidth:1,borderRadius:14,padding:15,color:'#fff8e8',textAlign:'right',marginTop:9,minHeight:53},
+ primary:{backgroundColor:'#d9b461',padding:16,borderRadius:15,alignItems:'center',marginTop:19,minHeight:54,justifyContent:'center'},
+ disabled:{opacity:0.48},
+ primaryText:{color:'#142c24',fontWeight:'900',fontSize:15},
+ historyRow:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:10,borderTopWidth:1,borderTopColor:'#3c5948',paddingTop:14,marginTop:14},
+ historyTitle:{color:'#fff8e8',fontWeight:'900',fontSize:13,textAlign:'right'},
+ historyAmount:{color:'#f0d28a',fontWeight:'900',fontSize:14},
+ historyStatus:{color:'#aee0bd',fontWeight:'900',fontSize:12,marginTop:6},
+ message:{color:'#ffd49b',fontSize:13,lineHeight:23,textAlign:'center',marginTop:13}
 });
