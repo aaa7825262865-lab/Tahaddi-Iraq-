@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
+import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
 import { supabase } from './src/lib/supabase';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -9,6 +10,20 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [fatal, setFatal] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function prepareAds() {
+      try {
+        const consent = await AdsConsent.gatherConsent();
+        if (active && consent.canRequestAds) await mobileAds().initialize();
+      } catch {
+        // Keep the app usable if consent or ad initialization is unavailable.
+      }
+    }
+    void prepareAds();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
