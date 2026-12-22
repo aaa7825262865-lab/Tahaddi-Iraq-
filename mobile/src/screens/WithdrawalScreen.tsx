@@ -85,6 +85,15 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text><Text style={styles.title}>سحب الأرباح</Text>
+      <View style={styles.heritageBand}>
+        <View style={styles.reeds}>
+          <View style={[styles.reed,{height:28,transform:[{rotate:'-8deg'}] }]}/>
+          <View style={[styles.reed,{height:37}]}/>
+          <View style={[styles.reed,{height:25,transform:[{rotate:'9deg'}] }]}/>
+          <View style={styles.waterLine}/>
+        </View>
+        <Text style={styles.heritageCaption}>إلهام من أهوار العراق</Text>
+      </View>
       {loading ? <ActivityIndicator color="#e7b65a" size="large" /> : <>
         <View style={styles.card}><Text style={styles.label}>رصيد الجوائز المتاح</Text><Text style={styles.balance}>{balance.toLocaleString('en-US')} د.ع</Text><Text style={styles.note}>لا يوجد حد أدنى للسحب. يمكنك طلب أي مبلغ متاح في رصيد الجوائز. لا يُشترط توثيق رقم الهاتف.</Text></View>
         <View style={styles.card}>
@@ -121,6 +130,11 @@ export default function WithdrawalScreen({ user, onBack }: { user: User; onBack:
 }
 
 const styles=StyleSheet.create({
+ heritageBand:{alignSelf:'center',alignItems:'center',marginTop:-9,marginBottom:17,paddingHorizontal:28,paddingVertical:8,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806b3f',minWidth:190},
+ reeds:{height:43,flexDirection:'row',alignItems:'flex-end',gap:9},
+ reed:{width:4,backgroundColor:'#c9a45a',borderTopLeftRadius:4,borderTopRightRadius:4},
+ waterLine:{position:'absolute',bottom:0,left:-8,right:-8,height:3,backgroundColor:'#6c9b85',borderRadius:4},
+ heritageCaption:{color:'#c6b98f',fontSize:10,fontWeight:'800',marginTop:6},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:680,alignSelf:'center'},
  back:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:16,backgroundColor:'#17392f',borderWidth:1,borderColor:'#48634d',borderRadius:13,marginBottom:20},
