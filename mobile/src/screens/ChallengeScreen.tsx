@@ -102,7 +102,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       timeoutSent.current = false;
       pendingRequest.current = null;
       setQuestion(next);
-      setSecondsLeft(15);
+      setSecondsLeft(20);
     } catch (e) {
       const msg = await functionErrorMessage(e, null);
       if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
@@ -273,7 +273,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       </View>
       {!attemptId || finished ? (
         <View style={styles.card}>
-          <Text style={styles.info}>{message || (challengeType === 'thursday' ? 'المسابقة متاحة يوم الخميس من 6 إلى 10 مساءً بتوقيت العراق. لكل سؤال 15 ثانية.' : 'ابدأ التحدي اليومي وأجب عن الأسئلة بمدة 15 ثانية لكل سؤال.')}</Text>
+          <Text style={styles.info}>{message || (challengeType === 'thursday' ? 'المسابقة متاحة يوم الخميس من 6 إلى 10 مساءً بتوقيت العراق. لكل سؤال 20 ثانية.' : 'ابدأ التحدي اليومي وأجب عن الأسئلة بمدة 20 ثانية لكل سؤال.')}</Text>
           <Pressable disabled={busy} onPress={start} style={styles.primary}>
             {busy ? <ActivityIndicator color="#172235" /> : <Text style={styles.primaryText}>{attemptId ? 'بدء محاولة جديدة' : 'ابدأ المسابقة'}</Text>}
           </Pressable>
