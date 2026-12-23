@@ -48,6 +48,12 @@ jobs:
         working-directory: mobile
         run: npm install
 
+      - name: Generate PNG launcher icon from the repository SVG
+        working-directory: mobile
+        run: |
+          mkdir -p assets
+          node -e "require('sharp')('../icon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/app-icon.png')"
+
       - name: Generate native Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive
