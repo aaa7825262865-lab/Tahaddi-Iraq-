@@ -37,12 +37,13 @@ type AnswerResult = {
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
 
-export default function ChallengeScreen({ challengeType, onBack }: { challengeType: ChallengeType; onBack: () => void }) {
+export default function ChallengeScreen({ challengeType, onBack, adsEnabled, adsStatus }: { challengeType: ChallengeType; onBack: () => void; adsEnabled: boolean; adsStatus: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [interstitialStatus, setInterstitialStatus] = useState('بانتظار تحميل الإعلان البيني…');
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [submittedAnswer, setSubmittedAnswer] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
   const [correctAnswer, setCorrectAnswer] = useState<'A' | 'B' | 'C' | 'D' | null>(null);
@@ -62,8 +63,10 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const attemptIdRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (!adsEnabled) { setInterstitialStatus(adsStatus); return; }
     const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
       interstitialReady.current = true;
+      setInterstitialStatus('الإعلان البيني جاهز للعرض');
     });
     const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
       interstitialReady.current = false;
@@ -74,17 +77,19 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       }
       interstitial.load();
     });
-    const failed = interstitial.addAdEventListener(AdEventType.ERROR, () => {
+    const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
       interstitialReady.current = false;
+      setInterstitialStatus(`فشل تحميل الإعلان البيني: ${error.message}`);
       const activeAttempt = attemptIdRef.current;
       if (waitingForAd.current && activeAttempt !== null) {
         waitingForAd.current = false;
         void loadNextQuestion(activeAttempt);
       }
     });
+    setInterstitialStatus('تم إرسال طلب تحميل الإعلان البيني…');
     interstitial.load();
     return () => { loaded(); closed(); failed(); };
-  }, [interstitial]);
+  }, [interstitial, adsEnabled, adsStatus]);
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
     if (typeof data?.error === 'string') return data.error;
@@ -263,6 +268,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
               try { interstitial.show(); }
               catch { waitingForAd.current = false; void loadNextQuestion(attemptId); }
             } else {
+              setInterstitialStatus((current) => current.startsWith('فشل') ? current : 'الإعلان لم يصبح جاهزاً بعد؛ انتقلنا للسؤال التالي.');
               void loadNextQuestion(attemptId);
             }
           } else {
@@ -313,6 +319,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
       <Text style={styles.title}>{title}</Text>
+      <Text style={styles.message}>{interstitialStatus}</Text>
       <Text style={styles.balanceNote}>كل إجابة صحيحة = 200 دينار رصيد احتساب داخلي غير قابل للسحب. في اليومية تُحتسب أرباح الجولة بعد إكمال 25 سؤالاً دون خطأ.</Text>
       {questionBalance !== null && challengeType === 'daily' && <Text style={styles.balanceValue}>رصيد احتساب اليومية: {questionBalance.toLocaleString('en-US')} د.ع</Text>}
       {thursdayBalance !== null && challengeType === 'thursday' && <Text style={styles.balanceValue}>رصيد احتساب الخميس: {thursdayBalance.toLocaleString('en-US')} د.ع</Text>}
