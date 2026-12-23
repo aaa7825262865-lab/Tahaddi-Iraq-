@@ -59,6 +59,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const interstitial = useRef(InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL)).current;
   const interstitialReady = useRef(false);
   const waitingForAd = useRef(false);
+  const attemptIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
@@ -66,9 +67,10 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     });
     const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
       interstitialReady.current = false;
-      if (waitingForAd.current && attemptId !== null) {
+      const activeAttempt = attemptIdRef.current;
+      if (waitingForAd.current && activeAttempt !== null) {
         waitingForAd.current = false;
-        void loadNextQuestion(attemptId);
+        void loadNextQuestion(activeAttempt);
       }
       interstitial.load();
     });
@@ -81,7 +83,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     });
     interstitial.load();
     return () => { loaded(); closed(); failed(); };
-  }, [interstitial, attemptId]);
+  }, [interstitial]);
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
     if (typeof data?.error === 'string') return data.error;
@@ -97,6 +99,8 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
 
   function handleInactiveAttempt() {
     setQuestion(null);
+    attemptIdRef.current = null;
+    waitingForAd.current = false;
     setAttemptId(null);
     setFeedback(null);
     setFinished(true);
@@ -156,6 +160,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       if (error) throw error;
       if (!data?.attempt_id) throw new Error(data?.error || 'تعذّر بدء المسابقة.');
       const id = Number(data.attempt_id);
+      attemptIdRef.current = id;
       setAttemptId(id);
       await loadNextQuestion(id);
     } catch (e) {
@@ -248,6 +253,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       if (result.status !== 'completed' && result.status !== 'reset') {
         answersSinceAd.current += 1;
         setTimeout(() => {
+          if (attemptIdRef.current !== attemptId) return;
           // Show only between completed questions, never over an active question or answer.
           if (answersSinceAd.current >= 4) {
             answersSinceAd.current = 0;
