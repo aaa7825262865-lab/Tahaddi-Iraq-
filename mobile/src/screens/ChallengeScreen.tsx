@@ -76,9 +76,10 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     });
     const failed = interstitial.addAdEventListener(AdEventType.ERROR, () => {
       interstitialReady.current = false;
-      if (waitingForAd.current && attemptId !== null) {
+      const activeAttempt = attemptIdRef.current;
+      if (waitingForAd.current && activeAttempt !== null) {
         waitingForAd.current = false;
-        void loadNextQuestion(attemptId);
+        void loadNextQuestion(activeAttempt);
       }
     });
     interstitial.load();
