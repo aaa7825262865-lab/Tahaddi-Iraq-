@@ -42,6 +42,10 @@ export default function App() {
       if (error) setFatal(error.message);
       setSession(data.session);
       setLoading(false);
+    }).catch((error) => {
+      if (!mounted) return;
+      setFatal(error instanceof Error ? error.message : 'تعذّر الاتصال بالخدمة.');
+      setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
@@ -49,7 +53,7 @@ export default function App() {
     return () => { mounted = false; listener.subscription.unsubscribe(); };
   }, []);
 
-  if (loading || !adsChecked) return <View style={styles.loading}><StatusBar barStyle="light-content"/><ActivityIndicator size="large" color="#d9b461"/><Text style={styles.loadingText}>جارٍ الاتصال بتحدّي العراق…</Text></View>;
+  if (loading) return <View style={styles.loading}><StatusBar barStyle="light-content"/><ActivityIndicator size="large" color="#d9b461"/><Text style={styles.loadingText}>جارٍ الاتصال بتحدّي العراق…</Text></View>;
   if (fatal) return <View style={styles.loading}><Text style={styles.error}>{fatal}</Text></View>;
   return <View style={styles.app}><StatusBar barStyle="light-content"/>{session?.user ? <HomeScreen user={session.user} adsEnabled={adsEnabled} adsStatus={adsStatus}/> : <AuthScreen/>}</View>;
 }
