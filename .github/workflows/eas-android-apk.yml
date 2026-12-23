@@ -12,6 +12,7 @@ on:
       - ui/mobile-visual-refresh-build76
       - release/20s-timer-prep
       - feature/admob-integration
+      - diagnostic/disable-admob-startup
 
 jobs:
   build:
