@@ -12,16 +12,24 @@
       "package": "iq.tahaddi.iraq",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0B6B3A"
+        "foregroundImage": "assets/app-icon.png",
+        "backgroundColor": "#17283E"
       }
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-4638140789015333~4495211256"
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "57611caf-c9e5-4c7e-86fe-12e50316b45f"
       }
-    }
+    },
+    "icon": "assets/app-icon.png"
   }
 }
