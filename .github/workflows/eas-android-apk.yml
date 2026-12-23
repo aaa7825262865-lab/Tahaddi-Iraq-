@@ -11,6 +11,7 @@ on:
       - mobile-expo
       - ui/mobile-visual-refresh-build76
       - release/20s-timer-prep
+      - feature/admob-integration
 
 jobs:
   build:
