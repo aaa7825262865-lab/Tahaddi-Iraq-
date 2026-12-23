@@ -10,13 +10,14 @@ type Profile = { display_name: string | null; referral_code: string | null };
 type Wallet = { question_balance: number; thursday_question_balance: number; referral_balance: number; points_balance: number; prize_balance: number };
 type ChallengeType = 'daily' | 'thursday';
 
-export default function HomeScreen({ user }: { user: User }) {
+export default function HomeScreen({ user, adsEnabled, adsStatus }: { user: User; adsEnabled: boolean; adsStatus: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeType | null>(null);
   const [showWithdrawal, setShowWithdrawal] = useState(false);
+  const [bannerStatus, setBannerStatus] = useState('بانتظار تحميل إعلان البانر…');
 
   useEffect(() => {
     let active = true;
@@ -44,7 +45,7 @@ export default function HomeScreen({ user }: { user: User }) {
   if (showWithdrawal) return <WithdrawalScreen user={user} onBack={() => { setShowWithdrawal(false); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
 
   if (activeChallenge) {
-    return <ChallengeScreen challengeType={activeChallenge} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
+    return <ChallengeScreen challengeType={activeChallenge} adsEnabled={adsEnabled} adsStatus={adsStatus} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
   }
 
   return (
@@ -93,7 +94,8 @@ export default function HomeScreen({ user }: { user: User }) {
       {!!notice && <Text style={styles.notice}>{notice}</Text>}
       <Pressable onPress={signOut} style={styles.logout}><Text style={styles.logoutText}>تسجيل الخروج</Text></Pressable>
       <View style={styles.adContainer}>
-        <BannerAd unitId={TestIds.BANNER} size={BannerAdSize.BANNER} />
+        <Text style={styles.muted}>{adsEnabled ? bannerStatus : adsStatus}</Text>
+        {adsEnabled && <BannerAd unitId={TestIds.BANNER} size={BannerAdSize.BANNER} onAdLoaded={() => setBannerStatus('تم تحميل إعلان البانر')} onAdFailedToLoad={(error) => setBannerStatus(`فشل إعلان البانر: ${error.message}`)} />}
       </View>
     </ScrollView>
   );
