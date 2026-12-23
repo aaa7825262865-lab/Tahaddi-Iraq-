@@ -12,7 +12,8 @@
       "package": "iq.tahaddi.iraq",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0B6B3A"
+        "foregroundImage": "../icon.svg",
+        "backgroundColor": "#17283E"
       }
     },
     "plugins": [
@@ -28,6 +29,7 @@
       "eas": {
         "projectId": "57611caf-c9e5-4c7e-86fe-12e50316b45f"
       }
-    }
+    },
+    "icon": "../icon.svg"
   }
 }
