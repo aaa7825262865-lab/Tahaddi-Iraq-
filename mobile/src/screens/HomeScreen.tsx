@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import ChallengeScreen from './ChallengeScreen';
 import WithdrawalScreen from './WithdrawalScreen';
 
@@ -10,14 +9,13 @@ type Profile = { display_name: string | null; referral_code: string | null };
 type Wallet = { question_balance: number; thursday_question_balance: number; referral_balance: number; points_balance: number; prize_balance: number };
 type ChallengeType = 'daily' | 'thursday';
 
-export default function HomeScreen({ user, adsEnabled, adsStatus }: { user: User; adsEnabled: boolean; adsStatus: string }) {
+export default function HomeScreen({ user }: { user: User }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeType | null>(null);
   const [showWithdrawal, setShowWithdrawal] = useState(false);
-  const [bannerStatus, setBannerStatus] = useState('بانتظار تحميل إعلان البانر…');
 
   useEffect(() => {
     let active = true;
@@ -45,7 +43,7 @@ export default function HomeScreen({ user, adsEnabled, adsStatus }: { user: User
   if (showWithdrawal) return <WithdrawalScreen user={user} onBack={() => { setShowWithdrawal(false); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
 
   if (activeChallenge) {
-    return <ChallengeScreen challengeType={activeChallenge} adsEnabled={adsEnabled} adsStatus={adsStatus} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
+    return <ChallengeScreen challengeType={activeChallenge} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
   }
 
   return (
@@ -93,10 +91,6 @@ export default function HomeScreen({ user, adsEnabled, adsStatus }: { user: User
       </View>
       {!!notice && <Text style={styles.notice}>{notice}</Text>}
       <Pressable onPress={signOut} style={styles.logout}><Text style={styles.logoutText}>تسجيل الخروج</Text></Pressable>
-      <View style={styles.adContainer}>
-        <Text style={styles.muted}>{adsEnabled ? bannerStatus : adsStatus}</Text>
-        {adsEnabled && <BannerAd unitId={TestIds.BANNER} size={BannerAdSize.BANNER} onAdLoaded={() => setBannerStatus('تم تحميل إعلان البانر')} onAdFailedToLoad={(error) => setBannerStatus(`فشل إعلان البانر: ${error.message}`)} />}
-      </View>
     </ScrollView>
   );
 }
@@ -126,6 +120,5 @@ const styles=StyleSheet.create({
  chevron:{color:'#e2bf70',fontSize:27,fontWeight:'900'},
  notice:{color:'#ffd49b',fontSize:12,marginVertical:11,lineHeight:20},
  logout:{backgroundColor:'#203f34',borderWidth:1,borderColor:'#52705a',padding:16,borderRadius:15,alignItems:'center',marginTop:7},
- logoutText:{color:'#f8f1df',fontWeight:'900'},
- adContainer:{alignItems:'center',justifyContent:'center',marginTop:18,minHeight:58}
+ logoutText:{color:'#f8f1df',fontWeight:'900'}
 });
