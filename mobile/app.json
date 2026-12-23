@@ -12,7 +12,7 @@
       "package": "iq.tahaddi.iraq",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "../icon.svg",
+        "foregroundImage": "assets/app-icon.png",
         "backgroundColor": "#17283E"
       }
     },
@@ -30,6 +30,6 @@
         "projectId": "57611caf-c9e5-4c7e-86fe-12e50316b45f"
       }
     },
-    "icon": "../icon.svg"
+    "icon": "assets/app-icon.png"
   }
 }
