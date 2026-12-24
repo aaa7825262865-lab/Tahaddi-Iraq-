@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "com.tahaddiiq.app",
-      "versionCode": 1,
+      "versionCode": 77,
       "adaptiveIcon": {
         "foregroundImage": "assets/app-icon.png",
         "backgroundColor": "#17283E"
