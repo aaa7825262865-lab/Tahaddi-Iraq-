@@ -14,6 +14,7 @@ on:
       - feature/admob-integration
       - diagnostic/disable-admob-startup
       - fix/admob-r8
+      - fix/admob-display
 
 jobs:
   build:
