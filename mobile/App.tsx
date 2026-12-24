@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
+import mobileAds from 'react-native-google-mobile-ads';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 
@@ -11,6 +12,9 @@ export default function App() {
   const [fatal, setFatal] = useState('');
 
   useEffect(() => {
+    void mobileAds().initialize().catch((error) => {
+      console.warn('Google Mobile Ads initialization failed:', error);
+    });
     let mounted = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!mounted) return;
