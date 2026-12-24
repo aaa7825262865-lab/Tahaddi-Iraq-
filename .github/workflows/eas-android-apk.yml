@@ -14,6 +14,7 @@ on:
       - feature/admob-integration
       - diagnostic/disable-admob-startup
       - diagnostic/admob-linked-no-init
+      - diagnostic/admob-package-no-plugin
 
 jobs:
   build:
