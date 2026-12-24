@@ -155,7 +155,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   }
 
   async function useFiftyFifty() {
-    if (!question || !correct || points < 1 || busy || feedback) return;
+    if (!question || points < 1 || busy || feedback) return;
     const { data, error } = await supabase.rpc('training_fifty_fifty', { p_delivery_id: question.delivery_id });
     if (error) { setMessage('تعذّر استخدام المساعدة.'); return; }
     const wrong = Array.isArray(data?.wrong_choices) ? data.wrong_choices as Choice[] : [];
