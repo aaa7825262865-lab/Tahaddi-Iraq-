@@ -23,6 +23,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   const [question, setQuestion] = useState<TrainingQuestion | null>(null);
   const [seconds, setSeconds] = useState(15);
   const [answered, setAnswered] = useState(0);
+  const answeredRef = useRef(0);
   const [points, setPoints] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -55,6 +56,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
       if (!active || earnedThisShow.current) return;
       earnedThisShow.current = true;
+      setRewardReady(false);
       setPoints(current => {
         const next = current + 10;
         localStorage.setItem('tahaddi_training_points_' + userId, String(next));
@@ -161,7 +163,8 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       // Use the local session count as a fallback if the RPC response omits
       // answered_count (for example, an idempotent/duplicate response).
       const serverCount = Number(data?.answered_count);
-      const count = Math.max(answered + 1, Number.isFinite(serverCount) ? serverCount : 0);
+      const count = Math.max(answeredRef.current + 1, Number.isFinite(serverCount) ? serverCount : 0);
+      answeredRef.current = count;
       setAnswered(count);
       if (count > 0 && count % 10 === 0) setRewardReady(true);
       if (answer === null) setMessage('انتهى الوقت.');
@@ -194,7 +197,6 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     setMessage('جارٍ عرض إعلان المكافأة…');
     try {
       await rewarded.show();
-      setRewardReady(false);
     } catch (error) {
       setRewardLoaded(false);
       setMessage('تعذّر فتح إعلان المكافأة: ' + (error instanceof Error ? error.message : String(error)));
@@ -220,10 +222,17 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
         <Text style={styles.title}>الوضع التدريبي</Text>
       </View>
       <View style={styles.stats}>
-        <View><Text style={styles.statLabel}>الأسئلة المجابة</Text><Text style={styles.statValue}>{answered}</Text></View>
+        <View><Text style={styles.statLabel}>عدد الإجابات</Text><Text accessibilityLabel={'عدد الإجابات ' + answered} style={styles.statValue}>{answered}</Text></View>
         <View><Text style={styles.statLabel}>النقاط التدريبية</Text><Text style={styles.statValue}>{points}</Text></View>
-        <View><Text style={styles.statLabel}>الوقت</Text><Text style={styles.statValue}>{seconds} ث</Text></View>
+        <View><Text style={styles.statLabel}>الوقت المتبقي</Text><Text style={styles.statValue}>{seconds} ث</Text></View>
       </View>
+      {rewardVisible && <View style={styles.rewardCard}>
+        <Text style={styles.rewardTitle}>مكافأة التدريب</Text>
+        <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط تدريبية.</Text>
+        <Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.rewardButton, (!rewardLoaded || busy) && styles.disabled]}>
+          <Text style={styles.rewardButtonText}>{rewardLoaded ? 'مشاهدة الإعلان والحصول على 10 نقاط' : 'الإعلان غير جاهز حالياً — جارٍ التجهيز'}</Text>
+        </Pressable>
+      </View>}
       {loading ? <ActivityIndicator color="#e7b65a" size="large" style={{ margin: 35 }} /> : question ? <>
         <View style={styles.card}>
           <Text style={styles.kicker}>{question.category || 'تدريب عام'}</Text>
@@ -248,13 +257,6 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
             <Text style={styles.helpText}>حذف اختيارين خاطئين (نقطة واحدة)</Text>
           </Pressable>
         </View>
-        {rewardVisible && <View style={styles.rewardCard}>
-          <Text style={styles.rewardTitle}>مكافأة التدريب</Text>
-          <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط تدريبية.</Text>
-          <Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.rewardButton, (!rewardLoaded || busy) && styles.disabled]}>
-            <Text style={styles.rewardButtonText}>{rewardLoaded ? 'مشاهدة الإعلان والحصول على 10 نقاط' : 'جارٍ تجهيز الإعلان…'}</Text>
-          </Pressable>
-        </View>}
       </> : <View style={styles.card}><Text style={styles.question}>{message || 'لا توجد أسئلة متاحة حالياً.'}</Text><Pressable onPress={onBack} style={styles.next}><Text style={styles.nextText}>العودة للرئيسية</Text></Pressable></View>}
       {!!message && question && <Text style={styles.notice}>{message}</Text>}
       <Text style={styles.disclaimer}>هذا الوضع للتدريب فقط. نقاطه محلية داخل التطبيق ولا تدخل في أرصدة المسابقات أو السحب.</Text>
