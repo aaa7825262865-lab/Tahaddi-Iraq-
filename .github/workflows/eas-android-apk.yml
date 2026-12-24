@@ -14,6 +14,7 @@ on:
       - feature/admob-integration
       - diagnostic/disable-admob-startup
       - diagnostic/admob-app-id-without-sdk
+      - diagnostic/admob-sdk-manifest-only
 
 jobs:
   build:
