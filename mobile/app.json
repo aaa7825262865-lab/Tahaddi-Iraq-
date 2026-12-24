@@ -17,7 +17,8 @@
       }
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "./plugins/with-manual-admob-app-id"
     ],
     "extra": {
       "eas": {
