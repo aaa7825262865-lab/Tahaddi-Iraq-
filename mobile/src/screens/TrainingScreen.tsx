@@ -158,7 +158,10 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       const isCorrect = Boolean(data?.is_correct);
       setFeedback(isCorrect ? 'correct' : 'wrong');
       setCorrect(data?.correct_answer || null);
-      const count = Number(data?.answered_count ?? answered + 1);
+      // Use the local session count as a fallback if the RPC response omits
+      // answered_count (for example, an idempotent/duplicate response).
+      const serverCount = Number(data?.answered_count);
+      const count = Math.max(answered + 1, Number.isFinite(serverCount) ? serverCount : 0);
       setAnswered(count);
       if (count > 0 && count % 10 === 0) setRewardReady(true);
       if (answer === null) setMessage('انتهى الوقت.');
@@ -198,6 +201,10 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       rewarded.load();
     }
   }
+
+  // Derive visibility from the displayed count too, so the reward card cannot
+  // disappear if the ready flag is missed during a state update.
+  const rewardVisible = rewardReady || (answered > 0 && answered % 10 === 0);
 
   const options: { key: Choice; value: string | null }[] = [
     { key: 'A', value: question?.option_a ?? null },
@@ -241,7 +248,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
             <Text style={styles.helpText}>حذف اختيارين خاطئين (نقطة واحدة)</Text>
           </Pressable>
         </View>
-        {rewardReady && <View style={styles.rewardCard}>
+        {rewardVisible && <View style={styles.rewardCard}>
           <Text style={styles.rewardTitle}>مكافأة التدريب</Text>
           <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط تدريبية.</Text>
           <Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.rewardButton, (!rewardLoaded || busy) && styles.disabled]}>
