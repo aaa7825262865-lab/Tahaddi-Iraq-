@@ -28,6 +28,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [selected, setSelected] = useState<Choice | null>(null);
   const [correct, setCorrect] = useState<Choice | null>(null);
@@ -50,7 +51,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
       if (active) {
         setRewardLoaded(true);
-        setMessage('إعلان المكافأة جاهز للمشاهدة.');
+        setAdStatus('إعلان المكافأة جاهز للمشاهدة.');
       }
     });
     const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
@@ -73,7 +74,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     const failed = rewarded.addAdEventListener(AdEventType.ERROR, (error) => {
       if (!active) return;
       setRewardLoaded(false);
-      setMessage('تعذّر تحميل/عرض إعلان المكافأة (' + error.code + '): ' + error.message);
+      setAdStatus('تعذّر تحميل/عرض إعلان المكافأة (' + error.code + '): ' + error.message);
       setTimeout(() => { if (active) rewarded.load(); }, 8000);
     });
     void (async () => {
@@ -81,7 +82,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
         await mobileAds().initialize();
         if (active) rewarded.load();
       } catch (error) {
-        if (active) setMessage('فشل تهيئة إعلانات Google: ' + (error instanceof Error ? error.message : String(error)));
+        if (active) setAdStatus('فشل تهيئة إعلانات Google: ' + (error instanceof Error ? error.message : String(error)));
       }
     })();
     return () => { active = false; loaded(); earned(); closed(); failed(); };
@@ -194,12 +195,12 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   async function showRewardAd() {
     if (!rewardReady || !rewardLoaded || busy) return;
     earnedThisShow.current = false;
-    setMessage('جارٍ عرض إعلان المكافأة…');
+    setAdStatus('جارٍ عرض إعلان المكافأة…');
     try {
       await rewarded.show();
     } catch (error) {
       setRewardLoaded(false);
-      setMessage('تعذّر فتح إعلان المكافأة: ' + (error instanceof Error ? error.message : String(error)));
+      setAdStatus('تعذّر فتح إعلان المكافأة: ' + (error instanceof Error ? error.message : String(error)));
       rewarded.load();
     }
   }
@@ -229,6 +230,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       {rewardVisible && <View style={styles.rewardCard}>
         <Text style={styles.rewardTitle}>مكافأة التدريب</Text>
         <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط تدريبية.</Text>
+        <Text style={styles.notice}>{adStatus}</Text>
         <Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.rewardButton, (!rewardLoaded || busy) && styles.disabled]}>
           <Text style={styles.rewardButtonText}>{rewardLoaded ? 'مشاهدة الإعلان والحصول على 10 نقاط' : 'الإعلان غير جاهز حالياً — جارٍ التجهيز'}</Text>
         </Pressable>
