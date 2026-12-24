@@ -184,7 +184,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare v_user uuid := auth.uid(); v_delivery public.training_question_deliveries%rowtype;
   v_wrong text[];
 begin
@@ -197,7 +197,7 @@ begin
       where choice<>v_delivery.correct_answer order by random() limit 2) selected;
   return jsonb_build_object('wrong_choices',to_jsonb(v_wrong));
 end;
-$;
+$$;
 
 revoke all on function public.training_start_session() from public, anon;
 revoke all on function public.training_get_question(uuid) from public, anon;
