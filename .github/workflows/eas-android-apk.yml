@@ -15,6 +15,7 @@ on:
       - diagnostic/disable-admob-startup
       - fix/admob-r8
       - fix/admob-display
+      - feature/training-rewarded-isolated
 
 jobs:
   build:
@@ -50,6 +51,10 @@ jobs:
       - name: Install JavaScript dependencies
         working-directory: mobile
         run: npm install
+
+      - name: TypeScript validation
+        working-directory: mobile
+        run: npm run typecheck
 
       - name: Generate PNG launcher icon from the repository SVG
         working-directory: mobile
