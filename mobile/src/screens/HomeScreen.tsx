@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import ChallengeScreen from './ChallengeScreen';
 import WithdrawalScreen from './WithdrawalScreen';
+import TrainingScreen from './TrainingScreen';
 
 type Profile = { display_name: string | null; referral_code: string | null };
 type Wallet = { question_balance: number; thursday_question_balance: number; referral_balance: number; points_balance: number; prize_balance: number };
@@ -16,6 +17,7 @@ export default function HomeScreen({ user }: { user: User }) {
   const [notice, setNotice] = useState('');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeType | null>(null);
   const [showWithdrawal, setShowWithdrawal] = useState(false);
+  const [showTraining, setShowTraining] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +41,8 @@ export default function HomeScreen({ user }: { user: User }) {
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
   }
+
+  if (showTraining) return <TrainingScreen userId={user.id} onBack={() => setShowTraining(false)} />;
 
   if (showWithdrawal) return <WithdrawalScreen user={user} onBack={() => { setShowWithdrawal(false); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
 
@@ -73,6 +77,17 @@ export default function HomeScreen({ user }: { user: User }) {
         <Pressable onPress={() => setShowWithdrawal(true)} style={styles.challenge}>
           <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>د</Text></View>
           <View style={styles.challengeBody}><Text style={styles.challengeTitle}>طلب سحب الأرباح</Text></View>
+          <Text style={styles.chevron}>‹</Text>
+        </Pressable>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>التدريب</Text>
+        <Pressable onPress={() => setShowTraining(true)} style={styles.challenge}>
+          <View style={styles.challengeIcon}><Text style={styles.challengeIconText}>ت</Text></View>
+          <View style={styles.challengeBody}>
+            <Text style={styles.challengeTitle}>الوضع التدريبي</Text>
+            <Text style={styles.muted}>تدرّب على الأسئلة واستخدم نقاط المساعدة دون التأثير على أرصدة المسابقات.</Text>
+          </View>
           <Text style={styles.chevron}>‹</Text>
         </Pressable>
       </View>
