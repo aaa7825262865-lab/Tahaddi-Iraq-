@@ -184,19 +184,20 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare v_user uuid := auth.uid(); v_delivery public.training_question_deliveries%rowtype;
-  v_other text;
+  v_wrong text[];
 begin
   if v_user is null then raise exception 'unauthorized' using errcode='28000'; end if;
   select * into v_delivery from public.training_question_deliveries
     where id=p_delivery_id and user_id=v_user and consumed_at is null and expires_at>clock_timestamp();
   if not found then raise exception 'training_delivery_not_found' using errcode='P0002'; end if;
-  select x into v_other from unnest(array['A','B','C','D']) x
-    where x<>v_delivery.correct_answer order by random() limit 1;
-  return jsonb_build_object('choices',jsonb_build_array(v_delivery.correct_answer,v_other));
+  select array_agg(choice) into v_wrong
+    from (select choice from unnest(array['A','B','C','D']::text[]) as choices(choice)
+      where choice<>v_delivery.correct_answer order by random() limit 2) selected;
+  return jsonb_build_object('wrong_choices',to_jsonb(v_wrong));
 end;
-$$;
+$;
 
 revoke all on function public.training_start_session() from public, anon;
 revoke all on function public.training_get_question(uuid) from public, anon;
