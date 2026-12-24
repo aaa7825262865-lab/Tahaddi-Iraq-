@@ -15,6 +15,7 @@ on:
       - diagnostic/disable-admob-startup
       - diagnostic/admob-linked-no-init
       - diagnostic/admob-package-no-plugin
+      - diagnostic/admob-manual-app-id
 
 jobs:
   build:
