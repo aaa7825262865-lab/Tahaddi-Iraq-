@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, TestIds } from 'react-native-google-mobile-ads';
 
 type ChallengeType = 'daily' | 'thursday';
 type Question = {
@@ -55,6 +56,11 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
   const attemptIdRef = useRef<number | null>(null);
+  const waitingForAd = useRef(false);
+  const completedSinceInterstitial = useRef(0);
+  const interstitialLoaded = useRef(false);
+  const pendingNextAttemptId = useRef<number | null>(null);
+  const interstitial = useRef(InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL, { requestNonPersonalizedAdsOnly: true })).current;
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
     if (typeof data?.error === 'string') return data.error;
@@ -126,6 +132,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setTotalAnswers(0);
     setCorrectAnswers(0);
     setWrongAnswers(0);
+    completedSinceInterstitial.current = 0;
     try {
       const { data, error } = await supabase.functions.invoke('start-challenge', { body: { challenge_type: challengeType } });
       if (error) throw error;
@@ -222,9 +229,20 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         }
       }
       if (result.status !== 'completed' && result.status !== 'reset') {
+        completedSinceInterstitial.current += 1;
         setTimeout(() => {
           if (attemptIdRef.current !== attemptId) return;
-          void loadNextQuestion(attemptId);
+          if (completedSinceInterstitial.current % 4 === 0 && interstitialLoaded.current) {
+            waitingForAd.current = true;
+            pendingNextAttemptId.current = attemptId;
+            void interstitial.show().catch(() => {
+              waitingForAd.current = false;
+              pendingNextAttemptId.current = null;
+              void loadNextQuestion(attemptId);
+            });
+          } else {
+            void loadNextQuestion(attemptId);
+          }
         }, 1600);
       }
     } catch (e) {
@@ -236,6 +254,28 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => { interstitialLoaded.current = true; });
+    const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
+      interstitialLoaded.current = false;
+      const nextId = pendingNextAttemptId.current;
+      pendingNextAttemptId.current = null;
+      waitingForAd.current = false;
+      interstitial.load();
+      if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
+    });
+    const failed = interstitial.addAdEventListener(AdEventType.ERROR, () => {
+      interstitialLoaded.current = false;
+      const nextId = pendingNextAttemptId.current;
+      pendingNextAttemptId.current = null;
+      waitingForAd.current = false;
+      if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
+      interstitial.load();
+    });
+    interstitial.load();
+    return () => { loaded(); closed(); failed(); };
+  }, []);
 
   useEffect(() => {
     if (!attemptId || finished) return;
@@ -323,6 +363,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         </View>
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
+      <View style={styles.adContainer}><BannerAd unitId={TestIds.BANNER} size={BannerAdSize.BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} /></View>
     </ScrollView>
   );
 }
@@ -359,5 +400,6 @@ const styles = StyleSheet.create({
  wrongFeedback:{color:'#ff7880'},
  correctAnswerText:{color:'#69e5a1',fontWeight:'900',textAlign:'right',marginTop:9,lineHeight:22},
  message:{color:'#f2d39b',textAlign:'center',marginTop:13,lineHeight:22},
- footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19}
+ footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19},
+ adContainer:{alignItems:'center',justifyContent:'center',marginTop:18,minHeight:50}
 });
