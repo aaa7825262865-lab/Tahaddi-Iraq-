@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AdEventType, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import mobileAds from 'react-native-google-mobile-ads';
 import { supabase } from '../lib/supabase';
 
 type Choice = 'A' | 'B' | 'C' | 'D';
@@ -44,9 +45,15 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   }, [userId]);
 
   useEffect(() => {
-    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => setRewardLoaded(true));
+    let active = true;
+    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      if (active) {
+        setRewardLoaded(true);
+        setMessage('إعلان المكافأة جاهز للمشاهدة.');
+      }
+    });
     const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
-      if (earnedThisShow.current) return;
+      if (!active || earnedThisShow.current) return;
       earnedThisShow.current = true;
       setPoints(current => {
         const next = current + 10;
@@ -56,16 +63,26 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط تدريبية.');
     });
     const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => {
+      if (!active) return;
       setRewardLoaded(false);
       earnedThisShow.current = false;
       rewarded.load();
     });
-    const failed = rewarded.addAdEventListener(AdEventType.ERROR, () => {
+    const failed = rewarded.addAdEventListener(AdEventType.ERROR, (error) => {
+      if (!active) return;
       setRewardLoaded(false);
-      setMessage('تعذّر تحميل إعلان المكافأة حالياً. حاول لاحقاً.');
+      setMessage('تعذّر تحميل/عرض إعلان المكافأة (' + error.code + '): ' + error.message);
+      setTimeout(() => { if (active) rewarded.load(); }, 8000);
     });
-    rewarded.load();
-    return () => { loaded(); earned(); closed(); failed(); };
+    void (async () => {
+      try {
+        await mobileAds().initialize();
+        if (active) rewarded.load();
+      } catch (error) {
+        if (active) setMessage('فشل تهيئة إعلانات Google: ' + (error instanceof Error ? error.message : String(error)));
+      }
+    })();
+    return () => { active = false; loaded(); earned(); closed(); failed(); };
   }, [rewarded, userId]);
 
   async function loadQuestion(id: string) {
@@ -168,12 +185,18 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     });
   }
 
-  function showRewardAd() {
+  async function showRewardAd() {
     if (!rewardReady || !rewardLoaded || busy) return;
     earnedThisShow.current = false;
     setMessage('جارٍ عرض إعلان المكافأة…');
-    rewarded.show();
-    setRewardReady(false);
+    try {
+      await rewarded.show();
+      setRewardReady(false);
+    } catch (error) {
+      setRewardLoaded(false);
+      setMessage('تعذّر فتح إعلان المكافأة: ' + (error instanceof Error ? error.message : String(error)));
+      rewarded.load();
+    }
   }
 
   const options: { key: Choice; value: string | null }[] = [
