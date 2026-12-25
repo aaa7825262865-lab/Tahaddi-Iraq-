@@ -4,13 +4,13 @@
     "slug": "tahaddi-iraq",
     "owner": "tahaddi-iraq",
     "scheme": "tahaddiiraq",
-    "version": "1.0.78",
+    "version": "1.0.79",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "android": {
       "package": "com.tahaddiiq.app",
-      "versionCode": 78,
+      "versionCode": 79,
       "adaptiveIcon": {
         "foregroundImage": "assets/app-icon.png",
         "backgroundColor": "#17283E"
@@ -22,7 +22,7 @@
         "expo-build-properties",
         {
           "android": {
-            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.InputMerger { <init>(); }"
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\\n-keep class * extends androidx.work.InputMerger { <init>(); }"
           }
         }
       ],
