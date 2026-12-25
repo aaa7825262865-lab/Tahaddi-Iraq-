@@ -4,13 +4,13 @@
     "slug": "tahaddi-iraq",
     "owner": "tahaddi-iraq",
     "scheme": "tahaddiiraq",
-    "version": "1.0.77",
+    "version": "1.0.78",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "android": {
       "package": "com.tahaddiiq.app",
-      "versionCode": 77,
+      "versionCode": 78,
       "adaptiveIcon": {
         "foregroundImage": "assets/app-icon.png",
         "backgroundColor": "#17283E"
@@ -29,7 +29,7 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713"
+          "androidAppId": "ca-app-pub-4638140789015333~4495211256"
         }
       ]
     ],
