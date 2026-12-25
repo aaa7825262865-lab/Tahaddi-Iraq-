@@ -2,7 +2,7 @@ name: Mobile app checks
 
 on:
   push:
-    branches: [mobile-expo]
+    branches: [mobile-expo, feature/shared-reward-points-invite]
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-check.yml"
