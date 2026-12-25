@@ -43,6 +43,14 @@ jobs:
           # v3 defaults to the retired "tools" SDK package. Install only platform-tools.
           packages: 'platform-tools'
 
+      - name: Create Android app icon from the approved project logo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p mobile/assets
+          rsvg-convert -w 1024 -h 1024 icon.svg > mobile/assets/app-icon.png
+          test -s mobile/assets/app-icon.png
+
       - name: Install dependencies
         working-directory: mobile
         run: npm install
