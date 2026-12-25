@@ -17,7 +17,7 @@ export default function App() {
       console.warn('Google Mobile Ads initialization failed:', error);
     });
     let mounted = true;
-    const readInvite = (url: string | null) => { if (!url) return; const match = url.match(/tahaddiiraq:\/\/invite\/([A-Za-z0-9]+)/i); if (match?.[1]) setReferralCode(match[1].toUpperCase()); };
+    const readInvite = (url: string | null | undefined) => { if (!url) return; const match = url.match(/tahaddiiraq:\/\/invite\/([A-Za-z0-9]+)/i); if (match?.[1]) setReferralCode(match[1].toUpperCase()); };
     void Linking.getInitialURL().then(readInvite).catch(() => undefined);
     const inviteListener = Linking.addEventListener('url', ({ url }) => readInvite(url));
     supabase.auth.getSession().then(({ data, error }) => {
