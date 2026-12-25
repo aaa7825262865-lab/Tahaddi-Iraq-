@@ -17,6 +17,7 @@ export default function AuthScreen() {
   const [error, setError] = useState(false);
 
   function report(text: string, isError = false) { setMessage(text); setError(isError); }
+  async function applyReferral(userId: string, rawCode: string) { const code = rawCode.trim().toUpperCase(); if (!code) return; const { data: inviter, error: lookupError } = await supabase.from('profiles').select('id').eq('referral_code', code).maybeSingle(); if (lookupError) throw lookupError; if (!inviter) throw new Error('رمز الدعوة غير صحيح.'); if (inviter.id === userId) throw new Error('لا يمكنك استخدام رمز دعوتك الخاص.'); const { error: applyError } = await supabase.rpc('apply_referral_server', { p_inviter_id: inviter.id, p_invited_id: userId }); if (applyError && !/already|duplicate|unique/i.test(applyError.message)) throw applyError; }
   function validateSignupPassword(value: string) {
     if (value.length < 8) throw new Error('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.');
     if (!/[a-z]/.test(value)) throw new Error('أضف حرفاً إنجليزياً صغيراً واحداً على الأقل (a-z).');
@@ -37,10 +38,13 @@ export default function AuthScreen() {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
+        if (data.session && referralCode.trim()) await applyReferral(data.user.id, referralCode);
         if (!data.session) report('تم إنشاء الطلب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.');
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
+        const pendingCode = String(data.user.user_metadata?.referral_code_entered || referralCode);
+        if (pendingCode) await applyReferral(data.user.id, pendingCode);
       }
     });
   }
@@ -56,9 +60,12 @@ export default function AuthScreen() {
         const { data, error: authError } = await supabase.auth.signUp({ phone: normalized, password, options: { data: { display_name: name.trim() } } });
         if (authError) throw authError;
         if (!data.session) throw new Error('تم إنشاء الطلب، لكن تأكيد الهاتف ما زال مفعّلاً في Supabase. يلزم تعطيله للدخول دون رمز تحقق.');
+        if (referralCode.trim()) await applyReferral(data.user.id, referralCode);
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
         if (authError) throw authError;
+        const pendingCode = String(data.user.user_metadata?.referral_code_entered || referralCode);
+        if (pendingCode) await applyReferral(data.user.id, pendingCode);
       }
     });
   }
