@@ -58,6 +58,8 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const [rewardLoaded, setRewardLoaded] = useState(false);
   const [hiddenChoices, setHiddenChoices] = useState<Array<'A'|'B'|'C'|'D'>>([]);
   const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
+  const [bannerStatus, setBannerStatus] = useState('بانر AdMob: جارٍ طلب الإعلان...');
+  const [interstitialStatus, setInterstitialStatus] = useState('الإعلان البيني: جارٍ التحميل...');
   const rewardedEarned = useRef(false);
   const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
@@ -310,6 +312,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
       interstitialLoaded.current = true;
+      setInterstitialStatus('الإعلان البيني: تم التحميل وهو جاهز.');
       console.info('[AdMob] Interstitial loaded.');
     });
     const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
@@ -322,6 +325,8 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     });
     const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
       interstitialLoaded.current = false;
+      const detail = [error?.code, error?.message].filter(Boolean).join(' — ');
+      setInterstitialStatus(`الإعلان البيني: فشل التحميل أو العرض${detail ? ` (${detail})` : ''}`);
       console.warn('[AdMob] Interstitial failed to load/show:', error);
       const nextId = pendingNextAttemptId.current;
       pendingNextAttemptId.current = null;
@@ -426,15 +431,17 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         </View>
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
+      <Text style={styles.adDiagnostic}>{interstitialStatus}</Text>
     </ScrollView>
     <View style={styles.adContainer}>
       <BannerAd
         unitId="ca-app-pub-4638140789015333/2372958298"
         size={BannerAdSize.BANNER}
         requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-        onAdLoaded={() => console.info('[AdMob] Banner loaded.')}
-        onAdFailedToLoad={(error) => console.warn('[AdMob] Banner failed to load:', error)}
+        onAdLoaded={() => { setBannerStatus('بانر AdMob: تم التحميل والظهور.'); console.info('[AdMob] Banner loaded.'); }}
+        onAdFailedToLoad={(error) => { const detail = [error?.code, error?.message].filter(Boolean).join(' — '); setBannerStatus(`بانر AdMob: فشل التحميل${detail ? ` (${detail})` : ''}`); console.warn('[AdMob] Banner failed to load:', error); }}
       />
+      <Text style={styles.adDiagnostic}>{bannerStatus}</Text>
     </View>
     </View>
   );
@@ -479,5 +486,6 @@ const styles = StyleSheet.create({
  correctAnswerText:{color:'#69e5a1',fontWeight:'900',textAlign:'right',marginTop:9,lineHeight:22},
  message:{color:'#f2d39b',textAlign:'center',marginTop:13,lineHeight:22},
  footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19},
- adContainer:{alignItems:'center',justifyContent:'center',minHeight:50,paddingTop:6,paddingBottom:4,backgroundColor:'#071b19',borderTopWidth:1,borderTopColor:'#29483c'}
+ adContainer:{alignItems:'center',justifyContent:'center',minHeight:70,paddingTop:6,paddingBottom:4,backgroundColor:'#071b19',borderTopWidth:1,borderTopColor:'#29483c'},
+ adDiagnostic:{color:'#d9c99e',fontSize:10,textAlign:'center',marginTop:5,paddingHorizontal:8}
 });
