@@ -38,6 +38,7 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
+        if (data.session && !data.user) throw new Error('تعذّر تحديد الحساب بعد إنشاء التسجيل.');
         if (data.session && referralCode.trim()) await applyReferral(data.user.id, referralCode);
         if (!data.session) report('تم إنشاء الطلب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.');
       } else {
@@ -61,6 +62,7 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
         const { data, error: authError } = await supabase.auth.signUp({ phone: normalized, password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
         if (!data.session) throw new Error('تم إنشاء الطلب، لكن تأكيد الهاتف ما زال مفعّلاً في Supabase. يلزم تعطيله للدخول دون رمز تحقق.');
+        if (!data.user) throw new Error('تعذّر تحديد الحساب بعد إنشاء التسجيل.');
         if (referralCode.trim()) await applyReferral(data.user.id, referralCode);
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
