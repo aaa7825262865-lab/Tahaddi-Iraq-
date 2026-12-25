@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import mobileAds from 'react-native-google-mobile-ads';
 import { supabase } from '../lib/supabase';
+import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
 type Choice = 'A' | 'B' | 'C' | 'D';
 type TrainingQuestion = {
@@ -42,8 +43,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   const sessionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const saved = Number(localStorage.getItem('tahaddi_training_points_' + userId) || '0');
-    setPoints(Number.isFinite(saved) && saved > 0 ? Math.floor(saved) : 0);
+    setPoints(getRewardPoints(userId));
   }, [userId]);
 
   useEffect(() => {
@@ -58,12 +58,8 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       if (!active || earnedThisShow.current) return;
       earnedThisShow.current = true;
       setRewardReady(false);
-      setPoints(current => {
-        const next = current + 10;
-        localStorage.setItem('tahaddi_training_points_' + userId, String(next));
-        return next;
-      });
-      setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط تدريبية.');
+      setPoints(addRewardPoints(userId, 10));
+      setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط مساعدة.');
     });
     const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => {
       if (!active) return;
@@ -179,17 +175,15 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   }
 
   async function useFiftyFifty() {
-    if (!question || points < 1 || busy || feedback) return;
+    if (!question || points < 100 || busy || feedback) return;
     const { data, error } = await supabase.rpc('training_fifty_fifty', { p_delivery_id: question.delivery_id });
     if (error) { setMessage('تعذّر استخدام المساعدة.'); return; }
     const wrong = Array.isArray(data?.wrong_choices) ? data.wrong_choices as Choice[] : [];
     if (wrong.length !== 2) { setMessage('تعذّر تجهيز الاختيارين.'); return; }
     setHiddenChoices(wrong);
-    setPoints(current => {
-      const next = Math.max(0, current - 1);
-      localStorage.setItem('tahaddi_training_points_' + userId, String(next));
-      return next;
-    });
+    const remaining = spendRewardPoints(userId, 10);
+    if (remaining === null) { setMessage('لا توجد نقاط كافية. تحتاج إلى 10 نقاط.'); return; }
+    setPoints(remaining);
   }
 
   async function showRewardAd() {
@@ -224,7 +218,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       </View>
       <View style={styles.stats}>
         <View><Text style={styles.statLabel}>عدد الإجابات</Text><Text accessibilityLabel={'عدد الإجابات ' + answered} style={styles.statValue}>{answered}</Text></View>
-        <View><Text style={styles.statLabel}>النقاط التدريبية</Text><Text style={styles.statValue}>{points}</Text></View>
+        <View><Text style={styles.statLabel}>نقاط المساعدة</Text><Text style={styles.statValue}>{points}</Text></View>
         <View><Text style={styles.statLabel}>الوقت المتبقي</Text><Text style={styles.statValue}>{seconds} ث</Text></View>
       </View>
       {rewardVisible && <View style={styles.rewardCard}>
@@ -256,7 +250,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
             <Text style={styles.nextText}>السؤال التالي</Text>
           </Pressable>
           <Pressable disabled={busy || feedback !== null || points < 1} onPress={() => void useFiftyFifty()} style={[styles.help, (busy || feedback !== null || points < 1) && styles.disabled]}>
-            <Text style={styles.helpText}>حذف اختيارين خاطئين (نقطة واحدة)</Text>
+            <Text style={styles.helpText}>حذف اختيارين خاطئين (10 نقاط)</Text>
           </Pressable>
         </View>
       </> : <View style={styles.card}><Text style={styles.question}>{message || 'لا توجد أسئلة متاحة حالياً.'}</Text><Pressable onPress={onBack} style={styles.next}><Text style={styles.nextText}>العودة للرئيسية</Text></Pressable></View>}
