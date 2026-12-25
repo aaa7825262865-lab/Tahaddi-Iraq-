@@ -43,6 +43,7 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
+        if (!data.user) throw new Error('تعذّر تحديد الحساب بعد تسجيل الدخول.');
         const pendingCode = String(data.user.user_metadata?.referral_code_entered || referralCode);
         if (pendingCode) await applyReferral(data.user.id, pendingCode);
       }
@@ -64,6 +65,7 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ phone: normalized, password });
         if (authError) throw authError;
+        if (!data.user) throw new Error('تعذّر تحديد الحساب بعد تسجيل الدخول.');
         const pendingCode = String(data.user.user_metadata?.referral_code_entered || referralCode);
         if (pendingCode) await applyReferral(data.user.id, pendingCode);
       }
