@@ -11,6 +11,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -34,7 +35,7 @@ export default function AuthScreen() {
       if (mode === 'signup') validateSignupPassword(password);
       if (mode === 'signup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() } } });
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
         if (!data.session) report('تم إنشاء الطلب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.');
       } else {
@@ -76,7 +77,7 @@ export default function AuthScreen() {
             <Pressable onPress={() => { setMode('login'); report(''); }} style={[styles.tab, mode === 'login' && styles.activeTab]}><Text style={styles.tabText}>دخول</Text></Pressable>
           </View>
           {(mode === 'phoneSignup' || mode === 'phoneLogin') ? <>
-            {mode === 'phoneSignup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
+            {mode === 'phoneSignup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /><Text style={styles.label}>رمز دعوة صديق (اختياري)</Text><TextInput value={referralCode} onChangeText={setReferralCode} autoCapitalize="characters" placeholder="أدخل رمز الدعوة" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>رقم الهاتف العراقي</Text>
             <View style={styles.phoneRow}><Text style={styles.prefix}>+964</Text><TextInput value={phone} onChangeText={setPhone} placeholder="7XXXXXXXXX" placeholderTextColor="#8091a8" keyboardType="phone-pad" style={styles.phoneInput} editable={!busy} /></View>
             <Text style={styles.label}>كلمة المرور</Text>
