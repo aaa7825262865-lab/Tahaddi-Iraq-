@@ -376,6 +376,10 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
       <Text style={styles.title}>{title}</Text>
+      <View style={styles.adStatusPanel}>
+        <Text style={styles.adStatusText}>{bannerStatus}</Text>
+        <Text style={styles.adStatusText}>{interstitialStatus}</Text>
+      </View>
       <Text style={styles.balanceNote}>كل إجابة صحيحة = 200 دينار رصيد احتساب داخلي غير قابل للسحب. في اليومية تُحتسب أرباح الجولة بعد إكمال 25 سؤالاً دون خطأ.</Text>
       {questionBalance !== null && challengeType === 'daily' && <Text style={styles.balanceValue}>رصيد احتساب اليومية: {questionBalance.toLocaleString('en-US')} د.ع</Text>}
       {thursdayBalance !== null && challengeType === 'thursday' && <Text style={styles.balanceValue}>رصيد احتساب الخميس: {thursdayBalance.toLocaleString('en-US')} د.ع</Text>}
@@ -431,7 +435,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         </View>
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
-      <Text style={styles.adDiagnostic}>{interstitialStatus}</Text>
     </ScrollView>
     <View style={styles.adContainer}>
       <BannerAd
@@ -441,7 +444,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         onAdLoaded={() => { setBannerStatus('بانر AdMob: تم التحميل والظهور.'); console.info('[AdMob] Banner loaded.'); }}
         onAdFailedToLoad={(error) => { const detail = [error?.code, error?.message].filter(Boolean).join(' — '); setBannerStatus(`بانر AdMob: فشل التحميل${detail ? ` (${detail})` : ''}`); console.warn('[AdMob] Banner failed to load:', error); }}
       />
-      <Text style={styles.adDiagnostic}>{bannerStatus}</Text>
     </View>
     </View>
   );
@@ -487,5 +489,7 @@ const styles = StyleSheet.create({
  message:{color:'#f2d39b',textAlign:'center',marginTop:13,lineHeight:22},
  footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19},
  adContainer:{alignItems:'center',justifyContent:'center',minHeight:70,paddingTop:6,paddingBottom:4,backgroundColor:'#071b19',borderTopWidth:1,borderTopColor:'#29483c'},
- adDiagnostic:{color:'#d9c99e',fontSize:10,textAlign:'center',marginTop:5,paddingHorizontal:8}
+ adDiagnostic:{color:'#d9c99e',fontSize:10,textAlign:'center',marginTop:5,paddingHorizontal:8},
+ adStatusPanel:{backgroundColor:'#193b30',borderColor:'#d9b461',borderWidth:1,borderRadius:12,padding:12,marginBottom:14,gap:8},
+ adStatusText:{color:'#fff1ce',fontSize:13,fontWeight:'900',textAlign:'right',lineHeight:21}
 });
