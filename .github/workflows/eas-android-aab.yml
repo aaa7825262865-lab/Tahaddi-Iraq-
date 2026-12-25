@@ -12,9 +12,6 @@ jobs:
     timeout-minutes: 60
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-    defaults:
-      run:
-        working-directory: mobile
     steps:
       - name: Check Expo token
         run: |
@@ -34,7 +31,9 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
+        working-directory: mobile
         run: npm install
 
       - name: Build signed production AAB with EAS
+        working-directory: mobile
         run: npx eas-cli build --platform android --profile production --non-interactive
