@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AdEventType, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import mobileAds from 'react-native-google-mobile-ads';
 import { supabase } from '../lib/supabase';
 
@@ -35,7 +35,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   const [hiddenChoices, setHiddenChoices] = useState<Choice[]>([]);
   const [rewardReady, setRewardReady] = useState(false);
   const [rewardLoaded, setRewardLoaded] = useState(false);
-  const rewarded = useRef(RewardedAd.createForAdRequest(TestIds.REWARDED, { requestNonPersonalizedAdsOnly: true })).current;
+  const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const submitted = useRef(false);
   const earnedThisShow = useRef(false);
   const questionRef = useRef<TrainingQuestion | null>(null);
