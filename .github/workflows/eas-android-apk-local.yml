@@ -2,6 +2,9 @@ name: EAS local Android APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/eas-android-apk-local.yml'
 
 permissions:
   contents: read
