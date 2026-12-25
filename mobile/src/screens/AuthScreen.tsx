@@ -40,8 +40,11 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
-        if (data.session && !data.user) throw new Error('تعذّر تحديد الحساب بعد إنشاء التسجيل.');
-        if (data.session && referralCode.trim()) await applyReferral(data.user.id, referralCode);
+        const createdUserId = data.user?.id;
+        if (data.session && referralCode.trim()) {
+          if (!createdUserId) throw new Error('تعذّر تحديد الحساب بعد إنشاء التسجيل.');
+          await applyReferral(createdUserId, referralCode);
+        }
         if (!data.session) report('تم إنشاء الطلب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.');
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
