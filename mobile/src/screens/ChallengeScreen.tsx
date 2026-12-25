@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, TestIds } from 'react-native-google-mobile-ads';
+import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
 type ChallengeType = 'daily' | 'thursday';
 type Question = {
@@ -37,7 +38,7 @@ type AnswerResult = {
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
 
-export default function ChallengeScreen({ challengeType, onBack }: { challengeType: ChallengeType; onBack: () => void }) {
+export default function ChallengeScreen({ challengeType, onBack, userId }: { challengeType: ChallengeType; onBack: () => void; userId: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -52,6 +53,13 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const [wrongAnswers, setWrongAnswers] = useState(0);
   const [questionBalance, setQuestionBalance] = useState<number | null>(null);
   const [thursdayBalance, setThursdayBalance] = useState<number | null>(null);
+  const [rewardPoints, setRewardPoints] = useState(0);
+  const [rewardReady, setRewardReady] = useState(false);
+  const [rewardLoaded, setRewardLoaded] = useState(false);
+  const [hiddenChoices, setHiddenChoices] = useState<Array<'A'|'B'|'C'|'D'>>([]);
+  const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
+  const rewardedEarned = useRef(false);
+  const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
@@ -61,6 +69,47 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
   const interstitialLoaded = useRef(false);
   const pendingNextAttemptId = useRef<number | null>(null);
   const interstitial = useRef(InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL, { requestNonPersonalizedAdsOnly: true })).current;
+
+  useEffect(() => { setRewardPoints(getRewardPoints(userId)); }, [userId]);
+
+  useEffect(() => {
+    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => { setRewardLoaded(true); setAdStatus('إعلان المكافأة جاهز للمشاهدة.'); });
+    const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
+      if (rewardedEarned.current) return;
+      rewardedEarned.current = true;
+      setRewardPoints(addRewardPoints(userId, 10));
+      setRewardReady(false);
+      setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط مساعدة.');
+    });
+    const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => { setRewardLoaded(false); rewardedEarned.current = false; rewarded.load(); });
+    const failed = rewarded.addAdEventListener(AdEventType.ERROR, () => { setRewardLoaded(false); setAdStatus('تعذّر تحميل إعلان المكافأة حالياً.'); });
+    rewarded.load();
+    return () => { loaded(); earned(); closed(); failed(); };
+  }, [rewarded, userId]);
+
+  async function showRewardAd() {
+    if (!rewardReady || !rewardLoaded || busy) return;
+    rewardedEarned.current = false;
+    try { await rewarded.show(); }
+    catch { setRewardLoaded(false); setAdStatus('تعذّر فتح الإعلان. حاول لاحقاً.'); rewarded.load(); }
+  }
+
+  async function useFiftyFifty() {
+    if (!question || !attemptId || rewardPoints < 10 || busy || feedback) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc('challenge_fifty_fifty', { p_attempt_id: attemptId, p_delivery_id: question.delivery_id });
+      if (error) throw error;
+      const wrong = Array.isArray(data?.wrong_choices) ? data.wrong_choices as Array<'A'|'B'|'C'|'D'> : [];
+      if (wrong.length !== 2) throw new Error('لم يتم تجهيز الاختيارين.');
+      const remaining = spendRewardPoints(userId, 10);
+      if (remaining === null) throw new Error('لا توجد نقاط كافية. تحتاج إلى 10 نقاط.');
+      setHiddenChoices(wrong);
+      setRewardPoints(remaining);
+      setMessage('تم حذف اختيارين خاطئين.');
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'تعذّر استخدام المساعدة.'); }
+    finally { setBusy(false); }
+  }
 
   async function functionErrorMessage(error: any, data: any): Promise<string> {
     if (typeof data?.error === 'string') return data.error;
@@ -90,6 +139,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
     setFeedback(null);
     setSubmittedAnswer(null);
     setCorrectAnswer(null);
+    setHiddenChoices([]);
     setQuestion(null);
     try {
       const { data, error } = await supabase.functions.invoke('get-next-question', { body: { attempt_id: id } });
@@ -204,7 +254,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
         setFinished(true);
         setMessage('وصلت إلى 8 إجابات خاطئة. صُفّر رصيد تحدّي الخميس وإجابات هذه المحاولة، وبقي رصيد التحديات اليومية محفوظاً.');
       } else {
-        setTotalAnswers((v) => v + 1);
+        setTotalAnswers((v) => { const next = v + 1; if (next % 10 === 0) setRewardReady(true); return next; });
         if (isCorrect) setCorrectAnswers((v) => v + 1);
         else setWrongAnswers((v) => v + 1);
         if (result.status === 'completed') {
@@ -332,9 +382,10 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
+          <View style={styles.rewardPanel}><Text style={styles.rewardPoints}>نقاط المساعدة: {rewardPoints}</Text>{rewardReady && <><Text style={styles.message}>يمكنك مشاهدة إعلان اختياري بعد 10 إجابات للحصول على 10 نقاط.</Text><Text style={styles.message}>{adStatus}</Text><Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.helpButton, (!rewardLoaded || busy) && styles.disabled]}><Text style={styles.helpButtonText}>مشاهدة إعلان المكافأة (+10)</Text></Pressable></>}</View>
           {optionLabels.filter((key) => {
             const value = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
-            return typeof value === 'string' && value.trim().length > 0;
+            return typeof value === 'string' && value.trim().length > 0 && !hiddenChoices.includes(key);
           }).map((key) => {
             const label = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
             const isCorrectChoice = correctAnswer === key;
@@ -346,6 +397,7 @@ export default function ChallengeScreen({ challengeType, onBack }: { challengeTy
               </Pressable>
             );
           })}
+          <Pressable disabled={busy || !!feedback || rewardPoints < 10} onPress={() => void useFiftyFifty()} style={[styles.helpButton, (busy || !!feedback || rewardPoints < 10) && styles.disabled]}><Text style={styles.helpButtonText}>حذف اختيارين خاطئين (10 نقاط)</Text></Pressable>
           {!!feedback && (
             <View style={styles.feedback}>
               <Text style={[styles.feedbackText, feedback === 'correct' ? styles.correctFeedback : styles.wrongFeedback]}>{message}</Text>
@@ -375,6 +427,11 @@ const styles = StyleSheet.create({
  backText:{color:'#e4c477',fontWeight:'900'},
  kicker:{color:'#e2bf70',fontSize:12,fontWeight:'900'},
  title:{color:'#fff8e8',fontSize:28,fontWeight:'900',marginTop:7,marginBottom:18},
+ rewardPanel:{backgroundColor:'#0a211e',borderRadius:14,padding:12,marginBottom:14,borderWidth:1,borderColor:'#49634e'},
+ rewardPoints:{color:'#f0d28a',fontWeight:'900',textAlign:'right'},
+ helpButton:{backgroundColor:'#24483b',padding:12,borderRadius:12,alignItems:'center',marginTop:10},
+ helpButtonText:{color:'#f6e6bd',fontWeight:'900'},
+ disabled:{opacity:0.45},
  balanceNote:{color:'#bdcbb9',fontSize:12,lineHeight:21,textAlign:'right',marginBottom:11},
  balanceValue:{color:'#f0d28a',fontSize:14,fontWeight:'900',textAlign:'right',marginBottom:13},
  stats:{flexDirection:'row',gap:9,marginBottom:17},
