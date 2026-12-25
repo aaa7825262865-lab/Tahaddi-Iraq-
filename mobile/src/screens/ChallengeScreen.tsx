@@ -307,7 +307,11 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   }
 
   useEffect(() => {
-    const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => { interstitialLoaded.current = true; });
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
+      interstitialLoaded.current = true;
+      console.info('[AdMob] Interstitial loaded.');
+    });
     const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
       interstitialLoaded.current = false;
       const nextId = pendingNextAttemptId.current;
@@ -316,16 +320,21 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
       interstitial.load();
       if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
     });
-    const failed = interstitial.addAdEventListener(AdEventType.ERROR, () => {
+    const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
       interstitialLoaded.current = false;
+      console.warn('[AdMob] Interstitial failed to load/show:', error);
       const nextId = pendingNextAttemptId.current;
       pendingNextAttemptId.current = null;
       waitingForAd.current = false;
       if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
-      interstitial.load();
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => interstitial.load(), 30000);
     });
     interstitial.load();
-    return () => { loaded(); closed(); failed(); };
+    return () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      loaded(); closed(); failed();
+    };
   }, []);
 
   useEffect(() => {
@@ -357,6 +366,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   }, [secondsLeft, question, busy, feedback, finished]);
 
   return (
+    <View style={styles.root}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
@@ -416,12 +426,22 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         </View>
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
-      <View style={styles.adContainer}><BannerAd unitId="ca-app-pub-4638140789015333/2372958298" size={BannerAdSize.BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} /></View>
     </ScrollView>
+    <View style={styles.adContainer}>
+      <BannerAd
+        unitId="ca-app-pub-4638140789015333/2372958298"
+        size={BannerAdSize.BANNER}
+        requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+        onAdLoaded={() => console.info('[AdMob] Banner loaded.')}
+        onAdFailedToLoad={(error) => console.warn('[AdMob] Banner failed to load:', error)}
+      />
+    </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+ root:{flex:1,backgroundColor:'#071b19'},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:720,alignSelf:'center'},
  back:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:16,backgroundColor:'#17392f',borderWidth:1,borderColor:'#48634d',borderRadius:13,marginBottom:20},
@@ -459,5 +479,5 @@ const styles = StyleSheet.create({
  correctAnswerText:{color:'#69e5a1',fontWeight:'900',textAlign:'right',marginTop:9,lineHeight:22},
  message:{color:'#f2d39b',textAlign:'center',marginTop:13,lineHeight:22},
  footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19},
- adContainer:{alignItems:'center',justifyContent:'center',marginTop:18,minHeight:50}
+ adContainer:{alignItems:'center',justifyContent:'center',minHeight:50,paddingTop:6,paddingBottom:4,backgroundColor:'#071b19',borderTopWidth:1,borderTopColor:'#29483c'}
 });
