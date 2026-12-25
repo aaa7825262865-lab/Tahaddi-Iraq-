@@ -175,7 +175,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   }
 
   async function useFiftyFifty() {
-    if (!question || points < 100 || busy || feedback) return;
+    if (!question || points < 10 || busy || feedback) return;
     const { data, error } = await supabase.rpc('training_fifty_fifty', { p_delivery_id: question.delivery_id });
     if (error) { setMessage('تعذّر استخدام المساعدة.'); return; }
     const wrong = Array.isArray(data?.wrong_choices) ? data.wrong_choices as Choice[] : [];
@@ -249,7 +249,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
           <Pressable disabled={busy || !feedback} onPress={() => sessionId && void loadQuestion(sessionId)} style={[styles.next, (!feedback || busy) && styles.disabled]}>
             <Text style={styles.nextText}>السؤال التالي</Text>
           </Pressable>
-          <Pressable disabled={busy || feedback !== null || points < 1} onPress={() => void useFiftyFifty()} style={[styles.help, (busy || feedback !== null || points < 1) && styles.disabled]}>
+          <Pressable disabled={busy || feedback !== null || points < 1} onPress={() => void useFiftyFifty()} style={[styles.help, (busy || feedback !== null || points < 10) && styles.disabled]}>
             <Text style={styles.helpText}>حذف اختيارين خاطئين (10 نقاط)</Text>
           </Pressable>
         </View>
