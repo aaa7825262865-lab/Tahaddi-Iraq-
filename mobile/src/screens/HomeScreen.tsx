@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import ChallengeScreen from './ChallengeScreen';
@@ -37,6 +37,15 @@ export default function HomeScreen({ user }: { user: User }) {
     return () => { active = false; };
   }, [user.id]);
 
+  async function inviteFriend() {
+    const code = profile?.referral_code;
+    const message = code
+      ? `جرّب تطبيق تحدّي العراق! رمز دعوتي: ${code}`
+      : 'جرّب تطبيق تحدّي العراق وشاركنا التحدّي!';
+    try { await Share.share({ message }); }
+    catch { setNotice('تعذّرت مشاركة الدعوة حالياً.'); }
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
@@ -61,7 +70,7 @@ export default function HomeScreen({ user }: { user: User }) {
         <View style={styles.logo}><Text style={styles.logoText}>ت</Text></View>
       </View>
       {loading ? <ActivityIndicator color="#e7b65a" size="large" style={{margin:28}}/> : <>
-        <View style={styles.card}><Text style={styles.label}>رمز الدعوة</Text><Text style={styles.code}>{profile?.referral_code || 'غير متوفر'}</Text></View>
+        <View style={styles.card}><Text style={styles.label}>ادعُ صديقاً</Text><Text style={styles.code}>{profile?.referral_code || 'رمز الدعوة غير متوفر'}</Text><Text style={styles.muted}>شارك التطبيق ورمز دعوتك مع أصدقائك.</Text><Pressable onPress={inviteFriend} style={styles.inviteButton}><Text style={styles.inviteButtonText}>مشاركة الدعوة</Text></Pressable></View>
         <Text style={styles.sectionTitle}>أرصدتك</Text>
         <View style={styles.grid}>
           <View style={styles.stat}><Text style={styles.label}>رصيد احتساب اليومية</Text><Text style={styles.value}>{wallet?.question_balance ?? 0} د.ع</Text></View>
@@ -122,6 +131,8 @@ const styles=StyleSheet.create({
  card:{backgroundColor:'#102c27',borderColor:'#365b49',borderWidth:1,borderRadius:21,padding:18,marginBottom:15,shadowColor:'#000',shadowOpacity:0.15,shadowRadius:10,elevation:3},
  label:{color:'#c0cbb8',fontSize:12,fontWeight:'700'},
  code:{color:'#e4c477',fontWeight:'900',fontSize:21,marginTop:9,letterSpacing:1},
+ inviteButton:{backgroundColor:'#d8b462',padding:13,borderRadius:13,alignItems:'center',marginTop:13},
+ inviteButtonText:{color:'#142c24',fontWeight:'900'},
  sectionTitle:{color:'#fff8e8',fontWeight:'900',fontSize:19,marginBottom:13},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:15},
  stat:{width:'48%',flexGrow:1,backgroundColor:'#0a211e',borderWidth:1,borderColor:'#355849',borderRadius:17,padding:16,minHeight:88},
