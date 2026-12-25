@@ -56,7 +56,7 @@ export default function HomeScreen({ user }: { user: User }) {
   if (showWithdrawal) return <WithdrawalScreen user={user} onBack={() => { setShowWithdrawal(false); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
 
   if (activeChallenge) {
-    return <ChallengeScreen challengeType={activeChallenge} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
+    return <ChallengeScreen challengeType={activeChallenge} userId={user.id} onBack={() => { setActiveChallenge(null); setNotice(''); void (async () => { const { data } = await supabase.from('wallets').select('question_balance, thursday_question_balance, referral_balance, points_balance, prize_balance').eq('user_id', user.id).maybeSingle(); if (data) setWallet(data); })(); }} />;
   }
 
   return (
