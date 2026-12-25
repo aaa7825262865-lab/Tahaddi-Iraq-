@@ -180,9 +180,9 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     if (error) { setMessage('تعذّر استخدام المساعدة.'); return; }
     const wrong = Array.isArray(data?.wrong_choices) ? data.wrong_choices as Choice[] : [];
     if (wrong.length !== 2) { setMessage('تعذّر تجهيز الاختيارين.'); return; }
-    setHiddenChoices(wrong);
     const remaining = spendRewardPoints(userId, 10);
     if (remaining === null) { setMessage('لا توجد نقاط كافية. تحتاج إلى 10 نقاط.'); return; }
+    setHiddenChoices(wrong);
     setPoints(remaining);
   }
 
@@ -223,7 +223,7 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       </View>
       {rewardVisible && <View style={styles.rewardCard}>
         <Text style={styles.rewardTitle}>مكافأة التدريب</Text>
-        <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط تدريبية.</Text>
+        <Text style={styles.rewardText}>شاهد إعلاناً اختيارياً لتحصل على 10 نقاط مساعدة.</Text>
         <Text style={styles.notice}>{adStatus}</Text>
         <Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.rewardButton, (!rewardLoaded || busy) && styles.disabled]}>
           <Text style={styles.rewardButtonText}>{rewardLoaded ? 'مشاهدة الإعلان والحصول على 10 نقاط' : 'الإعلان غير جاهز حالياً — جارٍ التجهيز'}</Text>
