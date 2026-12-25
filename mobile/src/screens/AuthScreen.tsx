@@ -5,13 +5,13 @@ import { normalizeIraqiPhone, signInWithProvider } from '../lib/auth';
 
 type Mode = 'signup' | 'login' | 'phoneSignup' | 'phoneLogin';
 
-export default function AuthScreen() {
+export default function AuthScreen({ initialReferralCode = '' }: { initialReferralCode?: string }) {
   const [mode, setMode] = useState<Mode>('signup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [referralCode, setReferralCode] = useState('');
+  const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -41,7 +41,7 @@ export default function AuthScreen() {
         if (data.session && referralCode.trim()) await applyReferral(data.user.id, referralCode);
         if (!data.session) report('تم إنشاء الطلب. افحص بريدك لتأكيد الحساب ثم سجّل الدخول.');
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
         const pendingCode = String(data.user.user_metadata?.referral_code_entered || referralCode);
         if (pendingCode) await applyReferral(data.user.id, pendingCode);
@@ -57,7 +57,7 @@ export default function AuthScreen() {
       if (mode === 'phoneSignup') validateSignupPassword(password);
       if (mode === 'phoneSignup') {
         if (!name.trim()) throw new Error('اكتب اسمك أولاً.');
-        const { data, error: authError } = await supabase.auth.signUp({ phone: normalized, password, options: { data: { display_name: name.trim() } } });
+        const { data, error: authError } = await supabase.auth.signUp({ phone: normalized, password, options: { data: { display_name: name.trim(), referral_code_entered: referralCode.trim().toUpperCase() || null } } });
         if (authError) throw authError;
         if (!data.session) throw new Error('تم إنشاء الطلب، لكن تأكيد الهاتف ما زال مفعّلاً في Supabase. يلزم تعطيله للدخول دون رمز تحقق.');
         if (referralCode.trim()) await applyReferral(data.user.id, referralCode);
@@ -93,14 +93,14 @@ export default function AuthScreen() {
             <Pressable disabled={busy} onPress={() => { setMode(mode === 'phoneSignup' ? 'phoneLogin' : 'phoneSignup'); report(''); }}><Text style={styles.link}>{mode === 'phoneSignup' ? 'لديك حساب؟ تسجيل الدخول برقم الهاتف' : 'ليس لديك حساب؟ إنشاء حساب برقم الهاتف'}</Text></Pressable>
             <Pressable disabled={busy} onPress={() => { setMode('login'); report(''); }}><Text style={styles.link}>العودة إلى طرق الدخول الأخرى</Text></Pressable>
           </> : <>
-            {mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /></>}
+            {mode === 'signup' && <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8091a8" style={styles.input} /><Text style={styles.label}>رمز دعوة صديق (اختياري)</Text><TextInput value={referralCode} onChangeText={setReferralCode} autoCapitalize="characters" placeholder="أدخل رمز الدعوة" placeholderTextColor="#8091a8" style={styles.input} /></>}
             <Text style={styles.label}>البريد الإلكتروني</Text><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="name@example.com" placeholderTextColor="#8091a8" style={styles.input} />
             <Text style={styles.label}>كلمة المرور</Text><TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="8 أحرف على الأقل" placeholderTextColor="#8091a8" style={styles.input} />
             <Pressable disabled={busy} onPress={submitEmail} style={[styles.primary, busy && styles.disabled]}>{busy ? <ActivityIndicator color="#172235"/> : <Text style={styles.primaryText}>{mode === 'signup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</Text>}</Pressable>
             <Pressable disabled={busy} onPress={() => { setMode(mode === 'signup' ? 'phoneSignup' : 'phoneLogin'); report(''); }}><Text style={styles.link}>{mode === 'signup' ? 'إنشاء حساب باستخدام رقم الهاتف' : 'الدخول باستخدام رقم الهاتف وكلمة المرور'}</Text></Pressable>
           </>}
           <View style={styles.separator}><View style={styles.line}/><Text style={styles.separatorText}>أو تابع باستخدام</Text><View style={styles.line}/></View>
-          <Pressable disabled={busy} onPress={() => run(() => signInWithProvider('google'))} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => run(async () => { await signInWithProvider('google'); const { data } = await supabase.auth.getUser(); if (data.user && referralCode.trim()) await applyReferral(data.user.id, referralCode); })} style={styles.social}><Text style={styles.socialText}>G  المتابعة باستخدام Google</Text></Pressable>
           {!!message && <Text style={[styles.message, error && styles.error]}>{message}</Text>}
           <Text style={styles.note}>التسجيل مجاني. لا تشارك كلمة المرور مع أي شخص.</Text>
         </View>
