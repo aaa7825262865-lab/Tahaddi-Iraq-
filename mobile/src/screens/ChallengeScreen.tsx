@@ -254,7 +254,8 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         setFinished(true);
         setMessage('وصلت إلى 8 إجابات خاطئة. صُفّر رصيد تحدّي الخميس وإجابات هذه المحاولة، وبقي رصيد التحديات اليومية محفوظاً.');
       } else {
-        setTotalAnswers((v) => { const next = v + 1; if (next % 10 === 0) setRewardReady(true); return next; });
+        if ((totalAnswers + 1) % 10 === 0) setRewardReady(true);
+        setTotalAnswers((v) => v + 1);
         if (isCorrect) setCorrectAnswers((v) => v + 1);
         else setWrongAnswers((v) => v + 1);
         if (result.status === 'completed') {
