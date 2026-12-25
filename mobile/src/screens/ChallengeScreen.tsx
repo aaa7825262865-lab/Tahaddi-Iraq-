@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
 type ChallengeType = 'daily' | 'thursday';
@@ -68,7 +68,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const completedSinceInterstitial = useRef(0);
   const interstitialLoaded = useRef(false);
   const pendingNextAttemptId = useRef<number | null>(null);
-  const interstitial = useRef(InterstitialAd.createForAdRequest(TestIds.INTERSTITIAL, { requestNonPersonalizedAdsOnly: true })).current;
+  const interstitial = useRef(InterstitialAd.createForAdRequest('ca-app-pub-4638140789015333/1007392384', { requestNonPersonalizedAdsOnly: true })).current;
 
   useEffect(() => { setRewardPoints(getRewardPoints(userId)); }, [userId]);
 
@@ -416,7 +416,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         </View>
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
-      <View style={styles.adContainer}><BannerAd unitId={TestIds.BANNER} size={BannerAdSize.BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} /></View>
+      <View style={styles.adContainer}><BannerAd unitId="ca-app-pub-4638140789015333/2372958298" size={BannerAdSize.BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} /></View>
     </ScrollView>
   );
 }
