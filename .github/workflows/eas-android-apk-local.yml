@@ -1,0 +1,77 @@
+name: EAS local Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_LOCAL_BUILD_ARTIFACTS_DIR: ${{ github.workspace }}/artifacts
+    steps:
+      - name: Check Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN is not configured."
+            exit 1
+          fi
+
+      - name: Check out app branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/shared-reward-points-invite
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager was not found on the runner."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Create Android app icon from the approved project logo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p mobile/assets
+          rsvg-convert -w 1024 -h 1024 icon.svg > mobile/assets/app-icon.png
+          test -s mobile/assets/app-icon.png
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Build installable Android APK locally
+        working-directory: mobile
+        run: |
+          mkdir -p "$EAS_LOCAL_BUILD_ARTIFACTS_DIR"
+          npx eas-cli build --platform android --profile preview --local --non-interactive
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tahaddi-iraq-android-apk
+          path: artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 14
