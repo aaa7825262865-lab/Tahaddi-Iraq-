@@ -7,7 +7,6 @@
     "version": "1.0.79",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "android": {
       "package": "com.tahaddiiq.app",
       "versionCode": 79,
