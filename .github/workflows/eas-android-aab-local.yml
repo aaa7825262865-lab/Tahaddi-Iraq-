@@ -2,6 +2,9 @@ name: EAS local Android App Bundle
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eas-android-aab-local.yml']
 
 permissions:
   contents: read
