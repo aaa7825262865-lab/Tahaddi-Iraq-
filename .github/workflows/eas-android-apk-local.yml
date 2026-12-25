@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/eas-android-apk-local.yml'
+      - 'mobile/src/screens/ChallengeScreen.tsx'
 
 permissions:
   contents: read
