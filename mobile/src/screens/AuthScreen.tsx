@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { normalizeIraqiPhone, signInWithProvider } from '../lib/auth';
@@ -15,6 +15,8 @@ export default function AuthScreen({ initialReferralCode = '' }: { initialReferr
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
+
+  useEffect(() => { if (initialReferralCode) setReferralCode(initialReferralCode); }, [initialReferralCode]);
 
   function report(text: string, isError = false) { setMessage(text); setError(isError); }
   async function applyReferral(userId: string, rawCode: string) { const code = rawCode.trim().toUpperCase(); if (!code) return; const { data: inviter, error: lookupError } = await supabase.from('profiles').select('id').eq('referral_code', code).maybeSingle(); if (lookupError) throw lookupError; if (!inviter) throw new Error('رمز الدعوة غير صحيح.'); if (inviter.id === userId) throw new Error('لا يمكنك استخدام رمز دعوتك الخاص.'); const { error: applyError } = await supabase.rpc('apply_referral_server', { p_inviter_id: inviter.id, p_invited_id: userId }); if (applyError && !/already|duplicate|unique/i.test(applyError.message)) throw applyError; }
