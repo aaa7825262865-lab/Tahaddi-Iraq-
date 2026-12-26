@@ -40,6 +40,7 @@ const optionLabels = ['A', 'B', 'C', 'D'] as const;
 const useTestAds = __DEV__ || process.env.EXPO_PUBLIC_ADMOB_TEST_ADS === 'true';
 const bannerUnitId = useTestAds ? TestIds.BANNER : 'ca-app-pub-4638140789015333/2372958298';
 const interstitialUnitId = useTestAds ? TestIds.INTERSTITIAL : 'ca-app-pub-4638140789015333/1007392384';
+const rewardedUnitId = useTestAds ? TestIds.REWARDED : 'ca-app-pub-4638140789015333/5965039749';
 
 export default function ChallengeScreen({ challengeType, onBack, userId }: { challengeType: ChallengeType; onBack: () => void; userId: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
@@ -69,7 +70,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const rewardedEarned = useRef(false);
   const rewardedRetryCount = useRef(0);
   const rewardedRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
+  const rewarded = useRef(RewardedAd.createForAdRequest(rewardedUnitId, { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
