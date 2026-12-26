@@ -335,7 +335,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     });
     const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
       interstitialLoaded.current = false;
-      const detail = [error?.code, error?.message].filter(Boolean).join(' — ');
       console.warn('[AdMob] Interstitial failed to load/show:', error);
       const nextId = pendingNextAttemptId.current;
       pendingNextAttemptId.current = null;
