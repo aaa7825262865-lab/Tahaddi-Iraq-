@@ -125,7 +125,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
       rewardedEarned.current = false;
       if (adsInitialized) rewarded.load();
     });
-    const failed = rewarded.addAdEventListener(RewardedAdEventType.ERROR, (error) => {
+    const failed = rewarded.addAdEventListener(AdEventType.ERROR, (error) => {
       setRewardLoaded(false);
       console.warn('[AdMob] Rewarded ad failed to load/show:', error);
       scheduleRewardedRetry();
