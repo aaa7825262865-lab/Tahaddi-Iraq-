@@ -37,8 +37,9 @@ type AnswerResult = {
   thursday_question_balance?: number;
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
-const bannerUnitId = __DEV__ ? TestIds.BANNER : 'ca-app-pub-4638140789015333/2372958298';
-const interstitialUnitId = __DEV__ ? TestIds.INTERSTITIAL : 'ca-app-pub-4638140789015333/1007392384';
+const useTestAds = __DEV__ || process.env.EXPO_PUBLIC_ADMOB_TEST_ADS === 'true';
+const bannerUnitId = useTestAds ? TestIds.BANNER : 'ca-app-pub-4638140789015333/2372958298';
+const interstitialUnitId = useTestAds ? TestIds.INTERSTITIAL : 'ca-app-pub-4638140789015333/1007392384';
 
 export default function ChallengeScreen({ challengeType, onBack, userId }: { challengeType: ChallengeType; onBack: () => void; userId: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
