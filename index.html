@@ -18,39 +18,54 @@
         <div class="brand-name">تحدّي العراق</div>
         <div class="brand-subtitle">المعرفة تبدأ بسؤال</div>
       </div>
+      <button id="music-toggle" class="music-toggle" type="button" aria-pressed="false" aria-label="تشغيل الموسيقى">♪ تشغيل الموسيقى</button>
       <span class="free-tag">نسخة تجريبية</span>
     </header>
 
     <main>
       <section id="auth-view" class="panel auth-panel">
         <div class="eyebrow">أهلاً بك</div>
-        <h1 id="auth-title">أنشئ حسابك</h1>
-        <p class="muted" id="auth-description">سجّل بالبريد الإلكتروني للبدء.</p>
-
-        <div class="tabs" role="tablist" aria-label="نوع الدخول">
-          <button id="tab-signup" class="tab active" type="button">حساب جديد</button>
-          <button id="tab-login" class="tab" type="button">تسجيل الدخول</button>
+        <h1 id="auth-title">مرحباً بك في تحدّي العراق</h1>
+        <p class="muted" id="auth-description">اختر طريقة التسجيل أو الدخول التي تناسبك.</p>
+        <div id="auth-choices" class="auth-choices">
+          <button id="auth-email-choice" class="auth-choice" type="button"><span class="auth-choice-icon">✉</span><span><strong>البريد الإلكتروني</strong><small>الدخول أو إنشاء حساب بالبريد وكلمة المرور</small></span></button>
+          <button id="auth-phone-choice" class="auth-choice" type="button"><span class="auth-choice-icon">☎</span><span><strong>رقم الهاتف</strong><small>تسجيل دون رمز تحقق — الحساب مرتبط بالجهاز</small></span></button>
+          <button id="auth-google-choice" class="auth-choice" type="button"><span class="auth-choice-icon">G</span><span><strong>Google</strong><small>المتابعة باستخدام حساب Google</small></span></button>
+          <button id="auth-facebook-choice" class="auth-choice" type="button"><span class="auth-choice-icon">f</span><span><strong>Facebook</strong><small>المتابعة باستخدام حساب Facebook</small></span></button>
         </div>
-
-        <form id="auth-form" novalidate>
-          <label id="name-label" class="field">
-            <span>الاسم</span>
-            <input id="display-name" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك">
-          </label>
-          <label class="field">
-            <span>البريد الإلكتروني</span>
-            <input id="email" type="email" autocomplete="email" required placeholder="name@example.com">
-          </label>
-          <label class="field">
-            <span>كلمة المرور</span>
-            <input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">
-          </label>
-          <button id="submit-auth" class="primary-btn" type="submit">إنشاء الحساب</button>
-        </form>
-
-        <button id="forgot-password" class="text-btn hidden" type="button">نسيت كلمة المرور؟</button>
+        <button id="auth-back" class="text-btn hidden" type="button">العودة إلى طرق الدخول</button>
+        <div id="email-auth-panel" class="hidden">
+          <div class="tabs"><button id="email-mode-login" class="tab active" type="button">تسجيل الدخول</button><button id="email-mode-signup" class="tab" type="button">إنشاء حساب</button></div>
+          <form id="email-auth-form" novalidate>
+            <label id="email-name-field" class="field hidden"><span>الاسم</span><input id="email-display-name" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك"></label>
+            <label class="field"><span>البريد الإلكتروني</span><input id="email-address" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+            <label class="field"><span>كلمة المرور</span><input id="email-password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل"></label>
+            <button id="email-submit" class="primary-btn" type="submit">تسجيل الدخول</button>
+            <button id="email-forgot-password" class="text-btn" type="button">نسيت كلمة المرور؟</button>
+          </form>
+        </div>
+        <div id="password-recovery-panel" class="hidden">
+          <form id="password-recovery-form" novalidate>
+            <label class="field"><span>كلمة المرور الجديدة</span><input id="new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل"></label>
+            <label class="field"><span>تأكيد كلمة المرور</span><input id="confirm-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="أعد كتابة كلمة المرور"></label>
+            <button id="password-recovery-submit" class="primary-btn" type="submit">حفظ كلمة المرور الجديدة</button>
+          </form>
+        </div>
+        <div id="phone-auth-panel" class="hidden">
+          <form id="auth-form" novalidate>
+            <label id="phone-field" class="field"><span>رقم الهاتف العراقي</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07XXXXXXXXX"></label>
+            
+            <button id="submit-auth" class="primary-btn" type="submit">إرسال رمز التحقق</button>
+          </form>
+          <div id="phone-otp-panel" class="hidden">
+            <label class="field"><span>رمز التحقق المرسل إلى هاتفك</span><input id="phone-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••"></label>
+            <button id="verify-phone-otp" class="primary-btn" type="button">تأكيد الرمز والدخول</button>
+            <button id="resend-phone-otp" class="text-btn" type="button">إعادة إرسال الرمز</button>
+          </div>
+          <div class="auth-actions"><button id="change-phone" class="text-btn" type="button">تغيير الرقم</button></div>
+        </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
-        <p class="small-note">لا نطلب منك أي مبلغ للتسجيل. لا تشارك كلمة مرورك مع أي شخص.</p>
+        <p class="small-note">اختر طريقة الدخول. تسجيل الهاتف يتطلب رمز تحقق لمرة واحدة. تحقق واتساب منفصل وإلزامي عند طلب السحب؛ تحقق واتساب إلزامي عند طلب السحب.</p>
       </section>
 
       <section id="home-view" class="hidden">
@@ -58,10 +73,11 @@
           <div>
             <div class="eyebrow">لوحة اللاعب</div>
             <h1>مرحباً <span id="player-name">لاعبنا</span></h1>
-            <p class="muted">حسابك متصل بنجاح.</p>
+            <p class="muted">حسابك متصل بنجاح.</p>\n            <button id="upgrade-phone-auth" class="text-btn hidden" type="button">تفعيل الدخول برقم الهاتف</button>
           </div>
           <div class="avatar">ت</div>
         </div>
+        <div id="account-message" class="message hidden" role="status" aria-live="polite"></div>
 
         <div class="stats-grid">
           <article class="stat-card">
@@ -80,31 +96,86 @@
               <div class="eyebrow">المسابقات</div>
               <h2>التحديات</h2>
             </div>
-            <span class="lock-pill">قيد الاختبار</span>
+            <span class="lock-pill">وفق المواعيد</span>
           </div>
-          <p class="muted">لن نفتح المسابقات قبل مطابقة قواعدها مع مواصفاتك واختبارها. هذا يمنع خسارة تقدم اللاعب أو احتساب نتيجة خاطئة.</p>
+          <p class="muted">تُفتح التحديات وفق مواعيدها المحددة، ويتحقق الخادم من وقت البدء وصحة الإجابات وحفظ النتائج.</p>
+          <div class="challenge-row">
+            <div class="challenge-icon">★</div>
+            <div class="challenge-copy">
+              <strong>التحديات اليومية</strong>
+              <span>تحديات متاحة يومياً وفق قواعدها المعتمدة.</span>
+            </div>
+            <button id="start-daily" class="small-action" type="button">ابدأ</button>
+          </div>
           <div class="challenge-row">
             <div class="challenge-icon">؟</div>
             <div class="challenge-copy">
               <strong>تحدّي الخميس</strong>
-              <span>يُفعّل بعد اكتمال اختبار التوقيت والتأهل.</span>
+              <span>الخميس من 6 إلى 10 مساءً · 15 ثانية لكل سؤال · 3 فائزين.</span>
             </div>
-            <span class="lock-icon" aria-label="مغلق">🔒</span>
-          </div>
-          <div class="challenge-row">
-            <div class="challenge-icon">★</div>
-            <div class="challenge-copy">
-              <strong>التحدي اليومي</strong>
-              <span>غير متاح حالياً – قيد الاختبار</span>
-            </div>
-            <span class="lock-icon" aria-label="مغلق">🔒</span>
+            <button id="start-thursday" class="small-action" type="button">جاهز لموعد الخميس</button>
           </div>
         </section>
 
+        <section id="game-view" class="panel game-panel hidden" aria-live="polite">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">المسابقة المباشرة</div>
+              <h2 id="game-title">تحدّي الخميس</h2>
+            </div>
+            <span id="question-timer" class="lock-pill">15 ثانية</span>
+          </div>
+          <div id="game-message" class="message" role="status">اضغط ابدأ عند فتح المسابقة.</div>
+          <button id="retry-answer" class="small-action hidden" type="button">إعادة المحاولة بأمان</button>
+          <div id="question-area" class="hidden">
+            <div id="question-category" class="eyebrow"></div>
+            <h2 id="question-text" class="question-text"></h2>
+            <div id="answer-options" class="answer-options"></div>
+          </div>
+        </section>
+
+        <section class="panel wallet-panel">
+          <div class="section-heading">
+            <div><div class="eyebrow">المحفظة</div><h2>رصيد الجوائز</h2></div>
+            <strong id="prize-balance">—</strong>
+          </div>
+          <div class="verification-line"><span>حالة رقم الهاتف</span><strong id="verified-phone-status">غير موثّق</strong></div>
+          <div id="whatsapp-verification-panel">
+            <p class="muted">توثيق واتساب مطلوب مرة واحدة قبل السحب. سيُرسل الرمز إلى رقم الهاتف المسجل في حسابك.</p>
+            <div class="verification-line"><span>رقم الحساب</span><strong id="whatsapp-phone">—</strong></div>
+            <label class="field"><span>رقم واتساب للتوثيق</span><input id="whatsapp-phone-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXXX"></label>
+            <button id="send-whatsapp-code" class="small-action" type="button">إرسال رمز واتساب</button>
+            <div id="whatsapp-code-panel" class="hidden">
+              <label class="field"><span>رمز التحقق</span><input id="whatsapp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 أرقام"></label>
+              <button id="verify-whatsapp-code" class="primary-btn" type="button">تأكيد الرمز وتوثيق الهاتف</button>
+            </div>
+            <div id="whatsapp-message" class="message" role="status" aria-live="polite"></div>
+          </div>
+          <form id="withdrawal-form" class="hidden" novalidate>
+            <h3>طلب سحب</h3>
+            <p class="muted">السحب متاح للفائزين فقط بعد إضافة الجائزة إلى رصيد الجوائز وتوثيق رقم واتساب. لا يوجد حد أدنى لمبلغ السحب.</p>
+            <label class="field"><span>المبلغ بالدينار العراقي </span><input id="withdrawal-amount" type="number" min="1" step="1" required placeholder="أدخل المبلغ"></label>
+            <label class="field"><span>طريقة الاستلام</span>
+              <select id="withdrawal-method" required>
+                <option value="">اختر طريقة الدفع</option>
+                <option value="zain_cash">زين كاش</option>
+                <option value="mastercard">Mastercard</option>
+                <option value="asiacell_credit">رصيد آسياسيل</option>
+                <option value="atheer">أثير</option>
+              </select>
+            </label>
+            <label class="field"><span>رقم المحفظة أو بيانات الاستلام</span><input id="withdrawal-account-details" type="text" maxlength="300" required placeholder="أدخل بيانات الاستلام"></label>
+            <button id="submit-withdrawal" class="primary-btn" type="submit">إرسال طلب السحب</button>
+            <div id="withdrawal-message" class="message" role="status" aria-live="polite"></div>
+          </form>
+          <div class="history-heading">آخر طلبات السحب</div>
+          <div id="withdrawal-history" class="withdrawal-history">جارٍ التحميل…</div>
+          <p class="small-note">إرسال الطلب لا يعني الموافقة عليه. يتحقق الخادم من أهلية الفوز، وتوثيق الهاتف، والرصيد المتاح، وعدم وجود طلب آخر قيد المعالجة.</p>
+        </section>
         <section class="panel account-panel">
           <div>
             <h2>حسابك</h2>
-            <p id="player-email" class="muted"></p>
+            <p id="player-phone" class="muted"></p>
           </div>
           <button id="signout" class="secondary-btn" type="button">تسجيل الخروج</button>
         </section>

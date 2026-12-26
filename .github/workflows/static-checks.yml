@@ -1,0 +1,85 @@
+name: Static checks
+
+on:
+  push:
+    branches:
+      - codex/integration-and-safety-fixes
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js && node --check sw.js
+      - name: Check required challenge controls
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const requiredHtmlIds = ['start-daily', 'start-thursday', 'retry-answer', 'game-message', 'email-forgot-password', 'password-recovery-panel', 'password-recovery-form', 'new-password', 'confirm-new-password', 'prize-balance', 'verified-phone-status', 'send-whatsapp-code', 'whatsapp-code', 'whatsapp-phone-input', 'verify-whatsapp-code', 'withdrawal-form', 'withdrawal-amount', 'withdrawal-method', 'withdrawal-account-details', 'submit-withdrawal', 'withdrawal-history'];
+          for (const id of requiredHtmlIds) {
+            if (!html.includes(`id="${id}"`)) throw new Error(`Missing HTML control: ${id}`);
+          }
+          for (const marker of ['startChallenge("daily")', 'startChallenge("thursday")', 'pendingAnswerSubmission', 'request_id: requestId', 'result.duplicate', 'resetPasswordForEmail', 'PASSWORD_RECOVERY', 'updateUser({ password })', 'account-message', 'تم تحديث كلمة المرور بنجاح.', 'signInWithOtp({', 'verifyOtp({', 'updateUser({ phone })', 'phone_change', 'refreshWalletAndVerification', 'functions.invoke("phone-otp"', 'action: "send"', 'action: "verify"', 'functions.invoke("request-withdrawal"', 'request_key: crypto.randomUUID()', 'verifiedPhoneForSession', 'amount <= 0', 'function verificationPhone()']) {
+            if (!app.includes(marker)) throw new Error(`Missing app behavior: ${marker}`);
+          }
+          if (!html.includes('تحقق واتساب إلزامي عند طلب السحب')) throw new Error('Withdrawal WhatsApp verification notice is missing');
+          if (!html.includes('id="phone-otp"') || !html.includes('id="verify-phone-otp"')) throw new Error('Phone OTP verification controls are missing');
+          if (!app.includes('type: pendingPhoneAuthType')) throw new Error('Phone OTP verification type is not connected');
+          if (!app.includes('options: { shouldCreateUser: true }')) throw new Error('Phone OTP signup must permit new user creation');
+          if (/id="start-friday"|startChallenge\(["']friday["']\)/i.test(html + app)) {
+            throw new Error('Friday challenge must not be present');
+          }
+          if (!app.includes('startSocialLogin("google")') || !app.includes('startSocialLogin("facebook")') || !app.includes('signInWithOAuth({')) {
+            throw new Error('Google and Facebook OAuth buttons must be connected to Supabase Auth');
+          }
+          if (!html.includes('id="music-toggle"')) throw new Error('Ambient music toggle is missing');
+          if (!app.includes('function toggleAmbientMusic()') || !app.includes('AudioContextClass')) throw new Error('Original ambient music engine is missing');
+          if (!app.includes('musicToggle?.addEventListener("click", toggleAmbientMusic)')) throw new Error('Music control is not connected');
+          if (!app.includes('signInWithPassword({ email, password })') || !app.includes('auth.signUp({')) throw new Error('Email login and signup must remain connected');
+          console.log('Static challenge, authentication, and music checks passed.');
+          NODE
+      - name: Check withdrawal and WhatsApp OTP server safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const app = fs.readFileSync('app.js', 'utf8');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const withdrawal = fs.readFileSync('supabase/functions/request-withdrawal/index.ts', 'utf8');
+          const otp = fs.readFileSync('supabase/functions/phone-otp/index.ts', 'utf8');
+          if (!withdrawal.includes('amount <= 0')) throw new Error('Server must reject zero and negative withdrawal amounts');
+          if (/25000|25,000/.test(app + html + withdrawal)) throw new Error('A withdrawal minimum must not be enforced or displayed');
+          if (!withdrawal.includes('request_withdrawal_server')) throw new Error('Withdrawal must use the protected database RPC');
+          if (!withdrawal.includes('withdrawal_only_for_competition_winners')) throw new Error('Winner-only withdrawal rejection must be handled');
+          if (!app.includes('السحب متاح للفائزين الذين أُضيفت جائزتهم إلى رصيد الجوائز فقط.')) throw new Error('Winner-only withdrawal message is missing');
+          if (!html.includes('السحب متاح للفائزين فقط')) throw new Error('Winner-only withdrawal notice is missing');
+          if (!withdrawal.includes('auth.auth.getUser')) throw new Error('Withdrawal endpoint must authenticate the caller');
+          if (!app.includes('functions.invoke("phone-otp"')) throw new Error('WhatsApp OTP endpoint is not connected');
+          if (!app.includes('functions.invoke("request-withdrawal"')) throw new Error('Withdrawal endpoint is not connected');
+          if (!html.includes('id="whatsapp-phone-input"')) throw new Error('Manual WhatsApp number field is missing');
+          if (!otp.includes('authClient.auth.getUser(token)')) throw new Error('OTP endpoint must authenticate the current user session');
+          if (!otp.includes('consume_phone_otp_send')) throw new Error('OTP send rate limit RPC is missing');
+          if (!otp.includes('confirm_verified_phone')) throw new Error('Verified phone must be saved through the protected RPC');
+          if (!otp.includes('phone_already_verified_by_another_account')) throw new Error('OTP endpoint must reject a phone owned by another account');
+          if (!otp.includes('https://api.dwilio.com/api/sms') || !otp.includes('https://api.dwilio.com/api/verify')) throw new Error('Expected WhatsApp OTP provider endpoints are missing');
+          if (!otp.includes('AbortController') || !otp.includes('10000')) throw new Error('Provider request timeout is missing');
+          if (!otp.includes('result?.verified !== true')) throw new Error('Provider verification result must be checked');
+          if (!otp.includes('^9647\\d{9}$')) throw new Error('Iraqi phone format validation is missing');
+          if (!otp.includes('replace(/[\\s()+-]/g')) throw new Error('Phone normalization must strip whitespace and formatting characters');
+          console.log('Withdrawal and WhatsApp OTP server safeguards passed.');
+          NODE
+      - name: Check daily round question mapping
+        run: node tests/daily-round-mapping.test.mjs
