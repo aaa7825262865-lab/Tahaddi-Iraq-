@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, SafeAreaView, StatusBar } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, View } from 'react-native';
 import { supabase } from '../lib/supabase';
-import mobileAds, { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
 type ChallengeType = 'daily' | 'thursday';
@@ -37,9 +36,6 @@ type AnswerResult = {
   thursday_question_balance?: number;
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
-const useTestAds = __DEV__ || process.env.EXPO_PUBLIC_ADMOB_TEST_ADS === 'true';
-const bannerUnitId = useTestAds ? TestIds.BANNER : 'ca-app-pub-4638140789015333/2372958298';
-const interstitialUnitId = useTestAds ? TestIds.INTERSTITIAL : 'ca-app-pub-4638140789015333/1007392384';
 
 export default function ChallengeScreen({ challengeType, onBack, userId }: { challengeType: ChallengeType; onBack: () => void; userId: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
@@ -57,101 +53,13 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const [questionBalance, setQuestionBalance] = useState<number | null>(null);
   const [thursdayBalance, setThursdayBalance] = useState<number | null>(null);
   const [rewardPoints, setRewardPoints] = useState(0);
-  const [rewardReady, setRewardReady] = useState(false);
-  const [rewardLoaded, setRewardLoaded] = useState(false);
   const [hiddenChoices, setHiddenChoices] = useState<Array<'A'|'B'|'C'|'D'>>([]);
-  const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
-  const [adsInitialized, setAdsInitialized] = useState(false);
-  const [bannerRetryKey, setBannerRetryKey] = useState(0);
-  const bannerRetryCount = useRef(0);
-  const bannerRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const interstitialRetryCount = useRef(0);
-  const rewardedEarned = useRef(false);
-  const rewardedRetryCount = useRef(0);
-  const rewardedRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
   const title = challengeType === 'thursday' ? 'تحدّي الخميس' : 'التحديات اليومية';
   const attemptIdRef = useRef<number | null>(null);
-  const waitingForAd = useRef(false);
-  const completedSinceInterstitial = useRef(0);
-  const interstitialLoaded = useRef(false);
-  const pendingNextAttemptId = useRef<number | null>(null);
-  const interstitial = useRef(InterstitialAd.createForAdRequest(interstitialUnitId, { requestNonPersonalizedAdsOnly: true })).current;
 
   useEffect(() => { setRewardPoints(getRewardPoints(userId)); }, [userId]);
-
-  // Wait for the native Google Mobile Ads SDK before mounting ad views or loading ad units.
-  useEffect(() => {
-    let active = true;
-    void mobileAds().initialize().then(() => {
-      if (active) setAdsInitialized(true);
-    }).catch((error) => {
-      console.warn('[AdMob] SDK initialization failed on challenge screen:', error);
-      if (active) setAdStatus('تعذّرت تهيئة الإعلانات حالياً. يمكنك متابعة المسابقة دون إعلانات.');
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    const scheduleRewardedRetry = () => {
-      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
-      const delays = [30000, 60000, 120000];
-      const delay = delays[Math.min(rewardedRetryCount.current, delays.length - 1)];
-      rewardedRetryCount.current += 1;
-      setAdStatus('الإعلان غير متاح حالياً. سنعيد المحاولة تلقائياً، ويمكنك متابعة التحدي.');
-      rewardedRetryTimer.current = setTimeout(() => {
-        rewardedRetryTimer.current = null;
-        if (adsInitialized) rewarded.load();
-      }, delay);
-    };
-    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
-      setRewardLoaded(true);
-      rewardedRetryCount.current = 0;
-      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
-      rewardedRetryTimer.current = null;
-      setAdStatus('إعلان المكافأة جاهز للمشاهدة.');
-    });
-    const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
-      if (rewardedEarned.current) return;
-      rewardedEarned.current = true;
-      setRewardPoints(addRewardPoints(userId, 10));
-      setRewardReady(false);
-      setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط مساعدة.');
-    });
-    const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => {
-      setRewardLoaded(false);
-      rewardedEarned.current = false;
-      if (adsInitialized) rewarded.load();
-    });
-    const failed = rewarded.addAdEventListener(AdEventType.ERROR, (error) => {
-      setRewardLoaded(false);
-      console.warn('[AdMob] Rewarded ad failed to load/show:', error);
-      scheduleRewardedRetry();
-    });
-    const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && adsInitialized && !rewardedRetryTimer.current && !rewardLoaded) {
-        rewardedRetryTimer.current = setTimeout(() => {
-          rewardedRetryTimer.current = null;
-          if (adsInitialized) rewarded.load();
-        }, 1200);
-      }
-    });
-    if (adsInitialized) rewarded.load();
-    return () => {
-      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
-      appStateSubscription.remove();
-      loaded(); earned(); closed(); failed();
-    };
-  }, [rewarded, userId, adsInitialized]);
-
-  async function showRewardAd() {
-    if (!rewardReady || !rewardLoaded || busy) return;
-    rewardedEarned.current = false;
-    try { await rewarded.show(); }
-    catch { setRewardLoaded(false); setAdStatus('تعذّر فتح الإعلان. حاول لاحقاً.'); if (adsInitialized) rewarded.load(); }
-  }
 
   async function useFiftyFifty() {
     if (!question || !attemptId || rewardPoints < 10 || busy || feedback) return;
@@ -241,7 +149,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     setTotalAnswers(0);
     setCorrectAnswers(0);
     setWrongAnswers(0);
-    completedSinceInterstitial.current = 0;
     try {
       const { data, error } = await supabase.functions.invoke('start-challenge', { body: { challenge_type: challengeType } });
       if (error) throw error;
@@ -339,77 +246,12 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         }
       }
       if (result.status !== 'completed' && result.status !== 'reset') {
-        completedSinceInterstitial.current += 1;
         setTimeout(() => {
           if (attemptIdRef.current !== attemptId) return;
-          if (completedSinceInterstitial.current % 4 === 0 && interstitialLoaded.current) {
-            waitingForAd.current = true;
-            pendingNextAttemptId.current = attemptId;
-            void interstitial.show().catch(() => {
-              waitingForAd.current = false;
-              pendingNextAttemptId.current = null;
-              void loadNextQuestion(attemptId);
-            });
-          } else {
-            void loadNextQuestion(attemptId);
-          }
+          void loadNextQuestion(attemptId);
         }, 1600);
       }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.';
-      if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
-      else setMessage(msg);
-      if (answer === null) timeoutSent.current = false;
-    } finally {
-      setBusy(false);
-    }
   }
-
-  useEffect(() => {
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
-    const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && adsInitialized && !interstitialLoaded.current) {
-        if (retryTimer) clearTimeout(retryTimer);
-        retryTimer = setTimeout(() => {
-          if (adsInitialized) interstitial.load();
-        }, 1200);
-      }
-    });
-    const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
-      interstitialLoaded.current = true;
-      interstitialRetryCount.current = 0;
-      console.info('[AdMob] Interstitial loaded.');
-    });
-    const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
-      interstitialLoaded.current = false;
-      const nextId = pendingNextAttemptId.current;
-      pendingNextAttemptId.current = null;
-      waitingForAd.current = false;
-      if (adsInitialized) interstitial.load();
-      if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
-    });
-    const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
-      interstitialLoaded.current = false;
-      console.warn('[AdMob] Interstitial failed to load/show:', error);
-      const nextId = pendingNextAttemptId.current;
-      pendingNextAttemptId.current = null;
-      waitingForAd.current = false;
-      if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
-      if (retryTimer) clearTimeout(retryTimer);
-      const delays = [30000, 60000, 120000];
-      const delay = delays[Math.min(interstitialRetryCount.current, delays.length - 1)];
-      interstitialRetryCount.current += 1;
-      retryTimer = setTimeout(() => {
-        if (adsInitialized) interstitial.load();
-      }, delay);
-    });
-    if (adsInitialized) interstitial.load();
-    return () => {
-      if (retryTimer) clearTimeout(retryTimer);
-      appStateSubscription.remove();
-      loaded(); closed(); failed();
-    };
-  }, [adsInitialized]);
 
   useEffect(() => {
     if (!attemptId || finished) return;
@@ -440,7 +282,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   }, [secondsLeft, question, busy, feedback, finished]);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
     <View style={styles.root}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
@@ -468,7 +310,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
             <Text style={styles.timer}>{secondsLeft} ثانية</Text>
           </View>
           <Text style={styles.question}>{question.question_text}</Text>
-          <View style={styles.rewardPanel}><Text style={styles.rewardPoints}>نقاط المساعدة: {rewardPoints}</Text>{rewardReady && <><Text style={styles.message}>يمكنك مشاهدة إعلان اختياري بعد 10 إجابات للحصول على 10 نقاط.</Text><Text style={styles.message}>{adStatus}</Text><Pressable disabled={!rewardLoaded || busy} onPress={showRewardAd} style={[styles.helpButton, (!rewardLoaded || busy) && styles.disabled]}><Text style={styles.helpButtonText}>مشاهدة إعلان المكافأة (+10)</Text></Pressable></>}</View>
+          <View style={styles.rewardPanel}><Text style={styles.rewardPoints}>نقاط المساعدة: {rewardPoints}</Text></View>
           {optionLabels.filter((key) => {
             const value = question[`option_${key.toLowerCase()}` as 'option_a' | 'option_b' | 'option_c' | 'option_d'];
             return typeof value === 'string' && value.trim().length > 0 && !hiddenChoices.includes(key);
@@ -502,25 +344,13 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
       )}
       <Text style={styles.footnote}>تُسجّل الإجابات وتُتحقق منها على الخادم، ولا تُحتسب النتيجة اعتماداً على الهاتف وحده.</Text>
     </ScrollView>
-    {adsInitialized && (
-      <View style={styles.adContainer}>
-        <BannerAd
-          key={bannerRetryKey}
-          unitId={bannerUnitId}
-          size={BannerAdSize.BANNER}
-          requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-          onAdLoaded={() => { bannerRetryCount.current = 0; if (bannerRetryTimer.current) clearTimeout(bannerRetryTimer.current); bannerRetryTimer.current = null; console.info('[AdMob] Banner loaded.'); }}
-          onAdFailedToLoad={(error) => { console.warn('[AdMob] Banner failed to load:', error); if (bannerRetryTimer.current) clearTimeout(bannerRetryTimer.current); const delays = [30000, 60000, 120000]; const delay = delays[Math.min(bannerRetryCount.current, delays.length - 1)]; bannerRetryCount.current += 1; bannerRetryTimer.current = setTimeout(() => setBannerRetryKey((value) => value + 1), delay); }}
-        />
-      </View>
-    )}
     </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
- safeArea:{flex:1,backgroundColor:'#071b19',paddingTop:StatusBar.currentHeight ?? 0},
+ safeArea:{flex:1,backgroundColor:'#071b19'},
  root:{flex:1,backgroundColor:'#071b19'},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:720,alignSelf:'center'},
