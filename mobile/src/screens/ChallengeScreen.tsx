@@ -219,7 +219,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
         setFinished(true);
         setMessage('وصلت إلى 8 إجابات خاطئة. صُفّر رصيد تحدّي الخميس وإجابات هذه المحاولة، وبقي رصيد التحديات اليومية محفوظاً.');
       } else {
-        if ((totalAnswers + 1) % 10 === 0) setRewardReady(true);
         setTotalAnswers((v) => v + 1);
         if (isCorrect) setCorrectAnswers((v) => v + 1);
         else setWrongAnswers((v) => v + 1);
@@ -250,6 +249,14 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
           void loadNextQuestion(attemptId);
         }, 1600);
       }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'تعذّر إرسال الإجابة.';
+      if (msg.includes('attempt_not_active') || msg.includes('attempt_not_found')) handleInactiveAttempt();
+      else setMessage(msg);
+      if (answer === null) timeoutSent.current = false;
+    } finally {
+      setBusy(false);
+    }
   }
 
   useEffect(() => {
