@@ -59,6 +59,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const [hiddenChoices, setHiddenChoices] = useState<Array<'A'|'B'|'C'|'D'>>([]);
   const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
   const [bannerStatus, setBannerStatus] = useState('بانر AdMob: جارٍ طلب الإعلان...');
+  const [bannerRetryKey, setBannerRetryKey] = useState(0);
   const [interstitialStatus, setInterstitialStatus] = useState('الإعلان البيني: جارٍ التحميل...');
   const rewardedEarned = useRef(false);
   const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
@@ -310,6 +311,12 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
 
   useEffect(() => {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && !interstitialLoaded.current) {
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => interstitial.load(), 1200);
+      }
+    });
     const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
       interstitialLoaded.current = true;
       setInterstitialStatus('الإعلان البيني: تم التحميل وهو جاهز.');
@@ -338,6 +345,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     interstitial.load();
     return () => {
       if (retryTimer) clearTimeout(retryTimer);
+      appStateSubscription.remove();
       loaded(); closed(); failed();
     };
   }, []);
@@ -438,11 +446,12 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     </ScrollView>
     <View style={styles.adContainer}>
       <BannerAd
+        key={bannerRetryKey}
         unitId="ca-app-pub-4638140789015333/2372958298"
         size={BannerAdSize.BANNER}
         requestOptions={{ requestNonPersonalizedAdsOnly: true }}
         onAdLoaded={() => { setBannerStatus('بانر AdMob: تم التحميل والظهور.'); console.info('[AdMob] Banner loaded.'); }}
-        onAdFailedToLoad={(error) => { const detail = [error?.code, error?.message].filter(Boolean).join(' — '); setBannerStatus(`بانر AdMob: فشل التحميل${detail ? ` (${detail})` : ''}`); console.warn('[AdMob] Banner failed to load:', error); }}
+        onAdFailedToLoad={(error) => { const detail = [error?.code, error?.message].filter(Boolean).join(' — '); setBannerStatus(`بانر AdMob: فشل التحميل${detail ? ` (${detail})` : ''} — ستتم إعادة المحاولة.`); console.warn('[AdMob] Banner failed to load:', error); setTimeout(() => setBannerRetryKey((value) => value + 1), 30000); }}
       />
     </View>
     </View>
