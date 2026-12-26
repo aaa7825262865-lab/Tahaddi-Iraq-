@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
@@ -93,7 +93,6 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   function handleInactiveAttempt() {
     setQuestion(null);
     attemptIdRef.current = null;
-    waitingForAd.current = false;
     setAttemptId(null);
     setFeedback(null);
     setFinished(true);
