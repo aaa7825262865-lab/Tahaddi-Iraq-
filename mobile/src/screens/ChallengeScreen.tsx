@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, SafeAreaView, StatusBar } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
+import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
 type ChallengeType = 'daily' | 'thursday';
@@ -37,6 +37,9 @@ type AnswerResult = {
   thursday_question_balance?: number;
 };
 const optionLabels = ['A', 'B', 'C', 'D'] as const;
+const useTestAds = __DEV__ || process.env.EXPO_PUBLIC_ADMOB_TEST_ADS === 'true';
+const bannerUnitId = useTestAds ? TestIds.BANNER : 'ca-app-pub-4638140789015333/2372958298';
+const interstitialUnitId = useTestAds ? TestIds.INTERSTITIAL : 'ca-app-pub-4638140789015333/1007392384';
 
 export default function ChallengeScreen({ challengeType, onBack, userId }: { challengeType: ChallengeType; onBack: () => void; userId: string }) {
   const [attemptId, setAttemptId] = useState<number | null>(null);
@@ -58,9 +61,10 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const [rewardLoaded, setRewardLoaded] = useState(false);
   const [hiddenChoices, setHiddenChoices] = useState<Array<'A'|'B'|'C'|'D'>>([]);
   const [adStatus, setAdStatus] = useState('جارٍ تجهيز إعلان المكافأة...');
-  const [bannerStatus, setBannerStatus] = useState('بانر AdMob: جارٍ طلب الإعلان...');
   const [bannerRetryKey, setBannerRetryKey] = useState(0);
-  const [interstitialStatus, setInterstitialStatus] = useState('الإعلان البيني: جارٍ التحميل...');
+  const bannerRetryCount = useRef(0);
+  const bannerRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const interstitialRetryCount = useRef(0);
   const rewardedEarned = useRef(false);
   const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
@@ -71,7 +75,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const completedSinceInterstitial = useRef(0);
   const interstitialLoaded = useRef(false);
   const pendingNextAttemptId = useRef<number | null>(null);
-  const interstitial = useRef(InterstitialAd.createForAdRequest('ca-app-pub-4638140789015333/1007392384', { requestNonPersonalizedAdsOnly: true })).current;
+  const interstitial = useRef(InterstitialAd.createForAdRequest(interstitialUnitId, { requestNonPersonalizedAdsOnly: true })).current;
 
   useEffect(() => { setRewardPoints(getRewardPoints(userId)); }, [userId]);
 
@@ -319,7 +323,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     });
     const loaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
       interstitialLoaded.current = true;
-      setInterstitialStatus('الإعلان البيني: تم التحميل وهو جاهز.');
+      interstitialRetryCount.current = 0;
       console.info('[AdMob] Interstitial loaded.');
     });
     const closed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
@@ -332,15 +336,16 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     });
     const failed = interstitial.addAdEventListener(AdEventType.ERROR, (error) => {
       interstitialLoaded.current = false;
-      const detail = [error?.code, error?.message].filter(Boolean).join(' — ');
-      setInterstitialStatus(`الإعلان البيني: فشل التحميل أو العرض${detail ? ` (${detail})` : ''}`);
       console.warn('[AdMob] Interstitial failed to load/show:', error);
       const nextId = pendingNextAttemptId.current;
       pendingNextAttemptId.current = null;
       waitingForAd.current = false;
       if (nextId !== null && attemptIdRef.current === nextId) void loadNextQuestion(nextId);
       if (retryTimer) clearTimeout(retryTimer);
-      retryTimer = setTimeout(() => interstitial.load(), 30000);
+      const delays = [30000, 60000, 120000];
+      const delay = delays[Math.min(interstitialRetryCount.current, delays.length - 1)];
+      interstitialRetryCount.current += 1;
+      retryTimer = setTimeout(() => interstitial.load(), delay);
     });
     interstitial.load();
     return () => {
@@ -379,15 +384,12 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   }, [secondsLeft, question, busy, feedback, finished]);
 
   return (
+    <SafeAreaView style={styles.safeArea}>
     <View style={styles.root}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  العودة</Text></Pressable>
       <Text style={styles.kicker}>تحدّي العراق</Text>
       <Text style={styles.title}>{title}</Text>
-      <View style={styles.adStatusPanel}>
-        <Text style={styles.adStatusText}>{bannerStatus}</Text>
-        <Text style={styles.adStatusText}>{interstitialStatus}</Text>
-      </View>
       <Text style={styles.balanceNote}>كل إجابة صحيحة = 200 دينار رصيد احتساب داخلي غير قابل للسحب. في اليومية تُحتسب أرباح الجولة بعد إكمال 25 سؤالاً دون خطأ.</Text>
       {questionBalance !== null && challengeType === 'daily' && <Text style={styles.balanceValue}>رصيد احتساب اليومية: {questionBalance.toLocaleString('en-US')} د.ع</Text>}
       {thursdayBalance !== null && challengeType === 'thursday' && <Text style={styles.balanceValue}>رصيد احتساب الخميس: {thursdayBalance.toLocaleString('en-US')} د.ع</Text>}
@@ -447,18 +449,20 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
     <View style={styles.adContainer}>
       <BannerAd
         key={bannerRetryKey}
-        unitId="ca-app-pub-4638140789015333/2372958298"
+        unitId={bannerUnitId}
         size={BannerAdSize.BANNER}
         requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-        onAdLoaded={() => { setBannerStatus('بانر AdMob: تم التحميل والظهور.'); console.info('[AdMob] Banner loaded.'); }}
-        onAdFailedToLoad={(error) => { const detail = [error?.code, error?.message].filter(Boolean).join(' — '); setBannerStatus(`بانر AdMob: فشل التحميل${detail ? ` (${detail})` : ''} — ستتم إعادة المحاولة.`); console.warn('[AdMob] Banner failed to load:', error); setTimeout(() => setBannerRetryKey((value) => value + 1), 30000); }}
+        onAdLoaded={() => { bannerRetryCount.current = 0; if (bannerRetryTimer.current) clearTimeout(bannerRetryTimer.current); bannerRetryTimer.current = null; console.info('[AdMob] Banner loaded.'); }}
+        onAdFailedToLoad={(error) => { console.warn('[AdMob] Banner failed to load:', error); if (bannerRetryTimer.current) clearTimeout(bannerRetryTimer.current); const delays = [30000, 60000, 120000]; const delay = delays[Math.min(bannerRetryCount.current, delays.length - 1)]; bannerRetryCount.current += 1; bannerRetryTimer.current = setTimeout(() => setBannerRetryKey((value) => value + 1), delay); }}
       />
     </View>
     </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+ safeArea:{flex:1,backgroundColor:'#071b19',paddingTop:StatusBar.currentHeight ?? 0},
  root:{flex:1,backgroundColor:'#071b19'},
  screen:{flex:1,backgroundColor:'#071b19'},
  content:{paddingHorizontal:16,paddingTop:22,paddingBottom:34,width:'100%',maxWidth:720,alignSelf:'center'},
@@ -499,6 +503,5 @@ const styles = StyleSheet.create({
  footnote:{color:'#9cad98',fontSize:11,lineHeight:19,textAlign:'center',marginTop:19},
  adContainer:{alignItems:'center',justifyContent:'center',minHeight:70,paddingTop:6,paddingBottom:4,backgroundColor:'#071b19',borderTopWidth:1,borderTopColor:'#29483c'},
  adDiagnostic:{color:'#d9c99e',fontSize:10,textAlign:'center',marginTop:5,paddingHorizontal:8},
- adStatusPanel:{backgroundColor:'#193b30',borderColor:'#d9b461',borderWidth:1,borderRadius:12,padding:12,marginBottom:14,gap:8},
- adStatusText:{color:'#fff1ce',fontSize:13,fontWeight:'900',textAlign:'right',lineHeight:21}
+
 });

@@ -12,7 +12,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://xlrqnpsrprgxtgnbpmph.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj"
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ZKKXJyfv7aKPqfe5iiMoMA_zDPcyoHj",
+        "EXPO_PUBLIC_ADMOB_TEST_ADS": "true"
       },
       "android": {
         "buildType": "apk"
