@@ -66,6 +66,8 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   const bannerRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const interstitialRetryCount = useRef(0);
   const rewardedEarned = useRef(false);
+  const rewardedRetryCount = useRef(0);
+  const rewardedRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
   const timeoutSent = useRef(false);
   const pendingRequest = useRef<{ deliveryId: string; requestId: string } | null>(null);
@@ -80,7 +82,24 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   useEffect(() => { setRewardPoints(getRewardPoints(userId)); }, [userId]);
 
   useEffect(() => {
-    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => { setRewardLoaded(true); setAdStatus('إعلان المكافأة جاهز للمشاهدة.'); });
+    const scheduleRewardedRetry = () => {
+      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
+      const delays = [30000, 60000, 120000];
+      const delay = delays[Math.min(rewardedRetryCount.current, delays.length - 1)];
+      rewardedRetryCount.current += 1;
+      setAdStatus('الإعلان غير متاح حالياً. سنعيد المحاولة تلقائياً، ويمكنك متابعة التحدي.');
+      rewardedRetryTimer.current = setTimeout(() => {
+        rewardedRetryTimer.current = null;
+        rewarded.load();
+      }, delay);
+    };
+    const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      setRewardLoaded(true);
+      rewardedRetryCount.current = 0;
+      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
+      rewardedRetryTimer.current = null;
+      setAdStatus('إعلان المكافأة جاهز للمشاهدة.');
+    });
     const earned = rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
       if (rewardedEarned.current) return;
       rewardedEarned.current = true;
@@ -88,10 +107,30 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
       setRewardReady(false);
       setMessage('اكتملت مشاهدة الإعلان: أُضيفت 10 نقاط مساعدة.');
     });
-    const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => { setRewardLoaded(false); rewardedEarned.current = false; rewarded.load(); });
-    const failed = rewarded.addAdEventListener(AdEventType.ERROR, () => { setRewardLoaded(false); setAdStatus('تعذّر تحميل إعلان المكافأة حالياً.'); });
+    const closed = rewarded.addAdEventListener(AdEventType.CLOSED, () => {
+      setRewardLoaded(false);
+      rewardedEarned.current = false;
+      rewarded.load();
+    });
+    const failed = rewarded.addAdEventListener(RewardedAdEventType.ERROR, (error) => {
+      setRewardLoaded(false);
+      console.warn('[AdMob] Rewarded ad failed to load/show:', error);
+      scheduleRewardedRetry();
+    });
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && !rewardedRetryTimer.current && !rewardLoaded) {
+        rewardedRetryTimer.current = setTimeout(() => {
+          rewardedRetryTimer.current = null;
+          rewarded.load();
+        }, 1200);
+      }
+    });
     rewarded.load();
-    return () => { loaded(); earned(); closed(); failed(); };
+    return () => {
+      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
+      appStateSubscription.remove();
+      loaded(); earned(); closed(); failed();
+    };
   }, [rewarded, userId]);
 
   async function showRewardAd() {
