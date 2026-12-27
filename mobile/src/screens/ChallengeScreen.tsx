@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, SafeAreaView, StatusBar } from 'react-native';
 import { supabase } from '../lib/supabase';
-import mobileAds, { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { AdEventType, BannerAd, BannerAdSize, InterstitialAd, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
+import { initializeAds } from '../lib/admob';
 
 type ChallengeType = 'daily' | 'thursday';
 type Question = {
@@ -86,7 +87,7 @@ export default function ChallengeScreen({ challengeType, onBack, userId }: { cha
   // Wait for the native Google Mobile Ads SDK before mounting ad views or loading ad units.
   useEffect(() => {
     let active = true;
-    void mobileAds().initialize().then(() => {
+    void initializeAds().then(() => {
       if (active) setAdsInitialized(true);
     }).catch((error) => {
       console.warn('[AdMob] SDK initialization failed on challenge screen:', error);
