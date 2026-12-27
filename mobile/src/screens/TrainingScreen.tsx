@@ -55,6 +55,9 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     const loaded = rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => {
       if (active) {
         setRewardLoaded(true);
+        rewardedRetryCount.current = 0;
+        if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
+        rewardedRetryTimer.current = null;
         setAdStatus('إعلان المكافأة جاهز للمشاهدة.');
       }
     });
