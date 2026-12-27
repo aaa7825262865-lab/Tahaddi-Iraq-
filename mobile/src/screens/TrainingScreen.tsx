@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
-import mobileAds from 'react-native-google-mobile-ads';
+import { AdEventType, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { initializeAds } from '../lib/admob';
 import { supabase } from '../lib/supabase';
 import { addRewardPoints, getRewardPoints, spendRewardPoints } from '../lib/rewardPoints';
 
@@ -18,6 +18,8 @@ type TrainingQuestion = {
   answered_count: number;
 };
 const labels: Choice[] = ['A', 'B', 'C', 'D'];
+const useTestAds = __DEV__ || process.env.EXPO_PUBLIC_ADMOB_TEST_ADS === 'true';
+const rewardedUnitId = useTestAds ? TestIds.REWARDED : 'ca-app-pub-4638140789015333/5965039749';
 
 export default function TrainingScreen({ userId, onBack }: { userId: string; onBack: () => void }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -36,7 +38,9 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
   const [hiddenChoices, setHiddenChoices] = useState<Choice[]>([]);
   const [rewardReady, setRewardReady] = useState(false);
   const [rewardLoaded, setRewardLoaded] = useState(false);
-  const rewarded = useRef(RewardedAd.createForAdRequest('ca-app-pub-4638140789015333/5965039749', { requestNonPersonalizedAdsOnly: true })).current;
+  const rewarded = useRef(RewardedAd.createForAdRequest(rewardedUnitId, { requestNonPersonalizedAdsOnly: true })).current;
+  const rewardedRetryCount = useRef(0);
+  const rewardedRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submitted = useRef(false);
   const earnedThisShow = useRef(false);
   const questionRef = useRef<TrainingQuestion | null>(null);
@@ -70,18 +74,24 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
     const failed = rewarded.addAdEventListener(AdEventType.ERROR, (error) => {
       if (!active) return;
       setRewardLoaded(false);
-      setAdStatus('تعذّر تحميل/عرض إعلان المكافأة (' + error.code + '): ' + error.message);
-      setTimeout(() => { if (active) rewarded.load(); }, 8000);
+      console.warn('[AdMob] Training rewarded ad failed:', error);
+      setAdStatus('الإعلان غير متاح حالياً. سنعيد المحاولة تلقائياً، ويمكنك متابعة التدريب.');
+      if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current);
+      const delays = [30000, 60000, 120000];
+      const delay = delays[Math.min(rewardedRetryCount.current, delays.length - 1)];
+      rewardedRetryCount.current += 1;
+      rewardedRetryTimer.current = setTimeout(() => { rewardedRetryTimer.current = null; if (active) rewarded.load(); }, delay);
     });
     void (async () => {
       try {
-        await mobileAds().initialize();
+        await initializeAds();
         if (active) rewarded.load();
       } catch (error) {
-        if (active) setAdStatus('فشل تهيئة إعلانات Google: ' + (error instanceof Error ? error.message : String(error)));
+        console.warn('[AdMob] Training SDK initialization failed:', error);
+        if (active) setAdStatus('الإعلانات غير متاحة حالياً. يمكنك متابعة التدريب دونها.');
       }
     })();
-    return () => { active = false; loaded(); earned(); closed(); failed(); };
+    return () => { active = false; if (rewardedRetryTimer.current) clearTimeout(rewardedRetryTimer.current); loaded(); earned(); closed(); failed(); };
   }, [rewarded, userId]);
 
   async function loadQuestion(id: string) {
@@ -194,7 +204,8 @@ export default function TrainingScreen({ userId, onBack }: { userId: string; onB
       await rewarded.show();
     } catch (error) {
       setRewardLoaded(false);
-      setAdStatus('تعذّر فتح إعلان المكافأة: ' + (error instanceof Error ? error.message : String(error)));
+      console.warn('[AdMob] Training rewarded ad could not be shown:', error);
+      setAdStatus('تعذّر فتح الإعلان حالياً. حاول لاحقاً.');
       rewarded.load();
     }
   }
