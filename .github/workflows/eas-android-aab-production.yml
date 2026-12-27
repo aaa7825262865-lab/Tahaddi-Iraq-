@@ -21,10 +21,10 @@ jobs:
             exit 1
           fi
 
-      - name: Check out app branch
+      - name: Check out the exact 1.0.80 release candidate
         uses: actions/checkout@v4
         with:
-          ref: feature/shared-reward-points-invite
+          ref: eb726b55889de91eed1783e7cbd61d68c5d98c82
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,6 +41,12 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Verify release identity before building
+        working-directory: mobile
+        run: |
+          node -e "const c=require('./app.json').expo; if(c.version!=='1.0.80'||c.android.versionCode!==80||c.android.package!=='com.tahaddiiq.app') { console.error('Unexpected release identity', c.version, c.android.versionCode, c.android.package); process.exit(1); }"
+          echo "Verified 1.0.80 / versionCode 80 / com.tahaddiiq.app"
 
       - name: Create Android app icon from the approved project logo
         run: |
@@ -60,10 +66,15 @@ jobs:
           mkdir -p "$EAS_LOCAL_BUILD_ARTIFACTS_DIR"
           npx eas-cli build --platform android --profile production --local --non-interactive
 
+      - name: Verify AAB artifact exists
+        run: |
+          find artifacts -maxdepth 1 -type f -name '*.aab' -print -quit | grep -q .
+          ls -lh artifacts/*.aab
+
       - name: Upload production AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tahaddi-iraq-android-production-aab
+          name: tahaddi-iraq-1.0.80-production-aab
           path: artifacts/*.aab
           if-no-files-found: error
           retention-days: 14
