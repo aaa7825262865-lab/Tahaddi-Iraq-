@@ -4,12 +4,12 @@
     "slug": "tahaddi-iraq",
     "owner": "tahaddi-iraq",
     "scheme": "tahaddiiraq",
-    "version": "1.0.79",
+    "version": "1.0.80",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.tahaddiiq.app",
-      "versionCode": 79,
+      "versionCode": 80,
       "adaptiveIcon": {
         "foregroundImage": "assets/app-icon.png",
         "backgroundColor": "#17283E"
