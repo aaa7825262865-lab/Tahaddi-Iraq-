@@ -20,10 +20,10 @@ jobs:
             exit 1
           fi
 
-      - name: Check out feature branch
+      - name: Check out the selected release branch
         uses: actions/checkout@v4
         with:
-          ref: feature/shared-reward-points-invite
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
