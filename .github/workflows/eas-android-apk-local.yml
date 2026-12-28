@@ -6,6 +6,10 @@ on:
     paths:
       - '.github/workflows/eas-android-apk-local.yml'
       - 'mobile/src/screens/ChallengeScreen.tsx'
+      - 'mobile/src/screens/TrainingScreen.tsx'
+      - 'mobile/src/lib/admob.ts'
+      - 'mobile/App.tsx'
+      - 'mobile/app.json'
 
 permissions:
   contents: read
